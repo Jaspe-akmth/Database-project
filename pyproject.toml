@@ -1,0 +1,17 @@
+[project]
+name = "projet-info-h303"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "David Copot",email = "david.copot@ulb.ac.be"}
+]
+license = {text = "All Rights Reserved"}
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
