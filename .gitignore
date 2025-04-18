@@ -1,27 +1,3 @@
 .direnv
-# Python
-__pycache__/
-*.py[cod]
-*.pyo
-*.pyd
-
-# Virtual environments
-.venv/
-env/
-ENV/
-
-# PyCharm
 .idea/
-
-# direnv
-.envrc
-
-# Poetry
-poetry.lock
-pyproject.toml
-
-# Nix
-flake.lock
-flake.nix
-
 
