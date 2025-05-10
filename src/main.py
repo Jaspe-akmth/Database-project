@@ -1,56 +1,38 @@
-import database
+# main.py
+import curses
+from menu_manager import MenuManager
+from database import Database
+from account import *
+from character import *
+from object import *
+from quests import *
+from monster import *
+from pnj import *
 
-def main():
-    with database.Database() as db:
+def main_menu(stdscr):
+    manager = MenuManager(stdscr)
+
+    with Database() as db:
         db.initialize_db()
-        done = False
-        while not done:
-            print("1. Ajouter joueur")
-            print("2. Liste de joueurs")
-            print("3. Détail de joueur")
-            print("4. Ajouter argent")
-            print("q. Quitter")
-            command = input("> ")
-            match command:
-                case "1":
-                    name = input("Nom? > ")
-                    db.add_player(name)
-                case "2":
-                    print("--- Liste de joueurs ---")
-                    for player in db.list_player_names():
-                        print(f'({player[0]}) {player[1]}')
-                    print("--- Fin de liste ---")
-                case "3":
-                    id = input("ID? > ")
-                    try: 
-                        id = int(id)
-                        details = db.get_player_details(id)
-                        if details == None:
-                            print("Ce joueur n'existe pas")
-                        else:
-                            print("{}: Niveau {}, {} XP. {} Gil".format(details[0], details[1], details[2], details[3]))
-                    except ValueError:
-                        print("ID Invalide.")
-                case "4":
-                    id = input("ID? > ")
-                    try:
-                        id = int(id)
-                        amt = input("Combien? > ")
-                        try:
-                            amt = int(amt)
-                            if db.update_player_money(id, amt):
-                                print("Argent ajouté")
-                            else:
-                                print("Ce joueur n'existe pas.")
-                        except ValueError:
-                            print("Quantité invalide.")
-                    except ValueError:
-                        print("ID Invalide.")
-                case "q":
-                    print("bye")
-                    done = True
-                case _:
-                    print(f"'{command}' n'est pas une commande valide")
 
-if __name__ == "__main__":
-    main()
+        while True:
+            choice = manager.navigate(MenuManager.MAIN_MENU)
+
+            if choice == 0:
+                manager.manage_generic(db, "Player", add_player, list_players, update_player, delete_player)
+            elif choice == 1:
+                manager.manage_generic(db, "Character", add_character, list_characters, update_character, delete_character)
+            elif choice == 2:
+                manager.manage_generic(db, "Object", add_object, list_objects, update_object, delete_object)
+            elif choice == 3:
+                manager.manage_generic(db, "Quest", add_quest, list_quests, update_quest, delete_quest)
+            elif choice == 4:
+                manager.manage_generic(db, "Monster", add_monster, list_monsters, update_monster, delete_monster)
+            elif choice == 5:
+                manager.manage_generic(db, "NPC", add_pnj, list_pnjs, update_pnj, delete_pnj)
+            elif choice == 6:
+                break
+
+curses.wrapper(main_menu)
+
+
