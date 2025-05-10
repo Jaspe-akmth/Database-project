@@ -1,8 +1,2 @@
 .direnv
-# PyCharm
-.idea/
-# Python
-__pycache__/
-*.py[cod]
-*.pyo
-*.pyd
+__pycache__
