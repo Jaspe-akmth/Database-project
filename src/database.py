@@ -6,8 +6,14 @@ class Database:
         """
         Creates a database connection. By default, this tries connecting to a local database.
         """
-        self._connection = psycopg.connect(host=host, port=port, user=user, dbname=dbname)
-    
+        self._connection = psycopg.connect(
+            host="127.0.0.1",
+            port=5432,
+            user="jaspe",
+            password="1",  # <-- Replace with your actual password
+            dbname="infoh303"
+        )
+
     def __enter__(self):
         return self
     
