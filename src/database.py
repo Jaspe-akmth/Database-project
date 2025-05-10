@@ -2,17 +2,14 @@ import psycopg
 import psycopg.abc
 
 class Database:
-    def __init__(self, host="localhost", port=5432, user=None, dbname="infoh303"):
+    def __init__(self, host="localhost", port=5432, user="jaspe", password="1", dbname="infoh303"):
         """
-        Creates a database connection. By default, this tries connecting to a local database.
+        Creates a database connection.
         """
         self._connection = psycopg.connect(
-            host="127.0.0.1",
-            port=5432,
-            user="jaspe",
-            password="1",  # <-- Replace with your actual password
-            dbname="infoh303"
+            host=host, port=port, user=user, password=password, dbname=dbname
         )
+
 
     def __enter__(self):
         return self
@@ -40,7 +37,40 @@ class Database:
                 argent integer
             )
             """)
+
+            # Characters (Personnage) Table
+            cur.execute("""
+                       CREATE TABLE IF NOT EXISTS Personnage (
+                           id_personnage serial PRIMARY KEY,
+                           nom text,
+                           classe text,
+                           force integer,
+                           agilite integer,
+                           intelligence integer,
+                           pv integer,
+                           mana integer,
+                           id_joueur integer REFERENCES Joueur(id_joueur)
+                       )
+                       """)
             self._connection.commit()
+
+        # CRUD Operations for Personnage
+
+    def add_personnage(self,nom,classe,force,agilite,intelligence,pv,mana,id_joueur):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+              INSERT INTO Personnage (nom, classe, force, agilite, intelligence, pv, mana, id_joueur)
+              VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+              """,(nom,classe,force,agilite,intelligence,pv,mana,id_joueur))
+            self._connection.commit()
+
+    def list_personnages(self,id_joueur):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+               SELECT id_personnage, nom, classe FROM Personnage
+               WHERE id_joueur = %s
+               """,(id_joueur,))
+            return cur.fetchall()
     
     def list_players(self):
         """
