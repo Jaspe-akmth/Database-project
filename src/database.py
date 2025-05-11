@@ -10,10 +10,9 @@ class Database:
             host=host, port=port, user=user, password=password, dbname=dbname
         )
 
-
     def __enter__(self):
         return self
-    
+
     def __exit__(self, type, value, traceback):
         self._connection.close()
 
@@ -22,15 +21,12 @@ class Database:
         Return info on the connection
         """
         return self._connection.info
-    
+
     def initialize_db(self):
         """
         Initialize the database's tables.
         """
         with self._connection.cursor() as cur:
-
-
-
             # Create the new Joueur table
             cur.execute("""
                        CREATE TABLE IF NOT EXISTS Joueur (
@@ -62,26 +58,53 @@ class Database:
                         )
                         """)
 
+            # Create Inventory table
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS Inventaire (
+                    id_joueur INTEGER,
+                    id_objet INTEGER,
+                    quantite INTEGER DEFAULT 1,
+                    equipe BOOLEAN DEFAULT FALSE,
+                    PRIMARY KEY (id_joueur, id_objet),
+                    FOREIGN KEY (id_joueur) REFERENCES Joueur(id),
+                    FOREIGN KEY (id_objet) REFERENCES Objet(id_objet)
+                )
+            """)
+
             self._connection.commit()
 
         # CRUD Operations for Personnage
 
-    def add_personnage(self,nom,classe,force,agilite,intelligence,pv,mana,id_joueur):
+    def add_personnage(self, nom, classe, force, agilite, intelligence, pv, mana, id_joueur):
         with self._connection.cursor() as cur:
             cur.execute("""
               INSERT INTO Personnage (nom, classe, force, agilite, intelligence, pv, mana, id_joueur)
               VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-              """,(nom,classe,force,agilite,intelligence,pv,mana,id_joueur))
+              """, (nom, classe, force, agilite, intelligence, pv, mana, id_joueur))
+
+            # Create Inventory table
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS Inventaire (
+                    id_joueur INTEGER,
+                    id_objet INTEGER,
+                    quantite INTEGER DEFAULT 1,
+                    equipe BOOLEAN DEFAULT FALSE,
+                    PRIMARY KEY (id_joueur, id_objet),
+                    FOREIGN KEY (id_joueur) REFERENCES Joueur(id),
+                    FOREIGN KEY (id_objet) REFERENCES Objet(id_objet)
+                )
+            """)
+
             self._connection.commit()
 
-    def list_personnages(self,id_joueur):
+    def list_personnages(self, id_joueur):
         with self._connection.cursor() as cur:
             cur.execute("""
                SELECT id_personnage, nom, classe FROM Personnage
                WHERE id_joueur = %s
-               """,(id_joueur,))
+               """, (id_joueur,))
             return cur.fetchall()
-    
+
     def list_players(self):
         """
         Get a list of all player IDs
@@ -91,7 +114,7 @@ class Database:
             SELECT id_joueur FROM Joueur
             """)
             return [record[0] for record in cur]
-    
+
     def list_player_names(self):
         """
         Get a list of all players with their ID and name
@@ -101,7 +124,7 @@ class Database:
             SELECT id_joueur, nom_joueur FROM Joueur
             """)
             return [record for record in cur]
-    
+
     def get_player_details(self, id: int):
         """
         Get the name, level, xp and money of a player
@@ -112,7 +135,7 @@ class Database:
             WHERE id_joueur = %s
             """, (id,))
             return cur.fetchone()
-    
+
     def update_player_money(self, id: int, change: int) -> bool:
         """
         Update a player's money. Returns False if the player doesn't exist.
@@ -134,16 +157,114 @@ class Database:
                 SET argent = %s
                 WHERE id_joueur = %s
                 """, (new_money, id))
-                self._connection.commit()
-                return True
 
-    
-    def add_player(self, name: str, level = 0, xp = 0, money = 0):
+            # Create Inventory table
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS Inventaire (
+                    id_joueur INTEGER,
+                    id_objet INTEGER,
+                    quantite INTEGER DEFAULT 1,
+                    equipe BOOLEAN DEFAULT FALSE,
+                    PRIMARY KEY (id_joueur, id_objet),
+                    FOREIGN KEY (id_joueur) REFERENCES Joueur(id),
+                    FOREIGN KEY (id_objet) REFERENCES Objet(id_objet)
+                )
+            """)
+
+            self._connection.commit()
+            return True
+
+
+    def add_player(self, name: str, level=0, xp=0, money=0):
         """
         Create a new player in the database
         """
         with self._connection.cursor() as cur:
             cur.execute("""
-            INSERT INTO Joueur (nom_joueur, niveau, xp, argent) values (%s, %s, %s, %s)
-            """, (name, level, xp, money))
+                INSERT INTO Joueur (nom_joueur, niveau, xp, argent) values (%s, %s, %s, %s)
+                """, (name, level, xp, money))
+
+            # Create Inventory table
+            cur.execute("""
+                    CREATE TABLE IF NOT EXISTS Inventaire (
+                        id_joueur INTEGER,
+                        id_objet INTEGER,
+                        quantite INTEGER DEFAULT 1,
+                        equipe BOOLEAN DEFAULT FALSE,
+                        PRIMARY KEY (id_joueur, id_objet),
+                        FOREIGN KEY (id_joueur) REFERENCES Joueur(id),
+                        FOREIGN KEY (id_objet) REFERENCES Objet(id_objet)
+                    )
+                """)
+
+            self._connection.commit()
+
+
+    def add_item_to_inventory(self, player_id, item_id, quantity=1):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+                    INSERT INTO Inventaire (id_joueur, id_objet, quantite)
+                    VALUES (%s, %s, %s)
+                    ON CONFLICT (id_joueur, id_objet)
+                    DO UPDATE SET quantite = Inventaire.quantite + %s
+                """, (player_id, item_id, quantity, quantity))
+            self._connection.commit()
+
+
+    def get_inventory(self, player_id):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+                    SELECT o.nom, o.type, o.puissance, o.defense, o.effet, o.prix,
+                           i.quantite, i.equipe
+                    FROM Inventaire i
+                    JOIN Objet o ON i.id_objet = o.id_objet
+                    WHERE i.id_joueur = %s
+                """, (player_id,))
+            return cur.fetchall()
+
+
+    def equip_item(self, player_id, item_id):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+                    UPDATE Inventaire
+                    SET equipe = TRUE
+                    WHERE id_joueur = %s AND id_objet = %s
+                """, (player_id, item_id))
+            self._connection.commit()
+
+
+    def remove_item(self, player_id, item_id):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+                    DELETE FROM Inventaire
+                    WHERE id_joueur = %s AND id_objet = %s
+                """, (player_id, item_id))
+            self._connection.commit()
+
+    def import_objects_from_csv(self, filepath):
+        import csv
+        with open(filepath, newline='', encoding='utf-8') as csvfile:
+            reader = csv.DictReader(csvfile)
+            with self._connection.cursor() as cur:
+                for row in reader:
+                    nom = row['Nom']
+                    type_ = row['Type'].lower().strip()  # arme, armure, potion, artefact
+                    prix = int(row['Prix'])
+                    prop = row['Propriétés'].lower()
+
+                    puissance = defense = soin = effet = None
+
+                    if 'attaque' in prop:
+                        puissance = int(prop.split(':')[1].strip())
+                    elif 'défense' in prop:
+                        defense = int(prop.split(':')[1].strip())
+                    elif 'soin' in prop:
+                        soin = int(prop.split(':')[1].strip())
+                    else:
+                        effet = prop.strip()
+
+                    cur.execute("""
+                        INSERT INTO Objet (nom, type, puissance, defense, soin, effet, prix)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    """, (nom, type_, puissance, defense, soin, effet, prix))
             self._connection.commit()

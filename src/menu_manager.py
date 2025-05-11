@@ -1,4 +1,3 @@
-# menu_manager.py
 import curses
 from account import *
 from character import *
@@ -20,6 +19,7 @@ class MenuManager:
         "Manage Quests",
         "Manage Monsters",
         "Manage NPCs",
+        "Manage Inventory",
         "Quit"
     ]
 
@@ -31,7 +31,6 @@ class MenuManager:
     ]
 
 
-    # menu_manager.py
     SUB_MENUS = {
         "Manage Players":["List Players","Update Player","Delete Player","Back"],
         "Manage Characters":["Add Character","List Characters","Update Character","Delete Character","Back"],
@@ -40,6 +39,14 @@ class MenuManager:
         "Manage Monsters":["Add Monster","List Monsters","Update Monster","Delete Monster","Back"],
         "Manage NPCs":["Add NPC","List NPCs","Update NPC","Delete NPC","Back"]
     }
+
+    INVENTORY_MENU = [
+        "View Inventory",
+        "Add Item to Inventory",
+        "Equip Item",
+        "Remove Item",
+        "Back"
+    ]
 
     def __init__(self, stdscr):
         self.stdscr = stdscr
@@ -409,9 +416,55 @@ class MenuManager:
                 break
 
 
+    def manage_inventory(self, db):
+        while True:
+            choice = self.navigate(self.INVENTORY_MENU)
 
+            if choice == 0:  # View Inventory
+                self.stdscr.clear()
+                inventory = db.get_inventory(self.current_user[0])
+                y = 2
+                if not inventory:
+                    self.stdscr.addstr(y, 2, "Inventory is empty.")
+                else:
+                    self.stdscr.addstr(y, 2, "=== Inventory ===")
+                    y += 2
+                    for item in inventory:
+                        nom, type_, puissance, defense, effet, prix, quantite, equipe = item
+                        desc = f"{nom} ({type_}) x{quantite}"
+                        if type_ == "arme":
+                            desc += f" | Puissance: {puissance}"
+                        elif type_ == "armure":
+                            desc += f" | Defense: {defense}"
+                        elif type_ == "potion":
+                            desc += f" | Soin: {effet}"
+                        elif type_ == "artefact":
+                            desc += f" | Effet: {effet}"
+                        if equipe:
+                            desc += " [ÉQUIPÉ]"
+                        self.stdscr.addstr(y, 2, desc)
+                        y += 1
+                self.stdscr.refresh()
+                self.stdscr.getch()
 
+            elif choice == 1:  # Add Item
+                self.stdscr.clear()
+                item_id = self.validate_integer_input("Item ID: ", 2, 2)
+                qty = self.validate_integer_input("Quantity: ", 3, 2)
+                db.add_item_to_inventory(self.current_user[0], item_id, qty)
+                self.popup_message("Item(s) added successfully!")
 
+            elif choice == 2:  # Equip Item
+                self.stdscr.clear()
+                item_id = self.validate_integer_input("Item ID to equip: ", 2, 2)
+                db.equip_item(self.current_user[0], item_id)
+                self.popup_message("Item equipped successfully!")
 
+            elif choice == 3:  # Remove Item
+                self.stdscr.clear()
+                item_id = self.validate_integer_input("Item ID to remove: ", 2, 2)
+                db.remove_item(self.current_user[0], item_id)
+                self.popup_message("Item removed successfully!")
 
-
+            elif choice == 4:  # Back
+                break
