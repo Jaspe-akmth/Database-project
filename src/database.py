@@ -45,7 +45,6 @@ class Database:
                        """)
 
             # Drop old tables if they exist
-            cur.execute("DROP TABLE IF EXISTS Personnage CASCADE")
 
             # Create the new Character table
             cur.execute("""
