@@ -28,15 +28,22 @@ class Database:
         Initialize the database's tables.
         """
         with self._connection.cursor() as cur:
+
+
+
+            # Create the new Joueur table
             cur.execute("""
-            CREATE TABLE IF NOT EXISTS Joueur (
-                id_joueur serial PRIMARY KEY,
-                nom_joueur text,
-                niveau integer,
-                xp integer,
-                argent integer
-            )
-            """)
+                       CREATE TABLE IF NOT EXISTS Joueur (
+                           id serial PRIMARY KEY,
+                           username text NOT NULL UNIQUE,
+                           password text NOT NULL,
+                           level integer DEFAULT 1,
+                           xp integer DEFAULT 0,
+                           money integer DEFAULT 100,
+                           inventory_slots integer DEFAULT 20
+                       )
+                       """)
+
 
             # Characters (Personnage) Table
             cur.execute("""
