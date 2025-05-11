@@ -8,8 +8,6 @@ from pnj import *
 import curses
 from menu_manager import MenuManager
 from database import Database
-
-
 def main_menu(stdscr):
     manager = MenuManager(stdscr)
 
@@ -28,17 +26,16 @@ def main_menu(stdscr):
             if choice == 0:
                 manager.manage_players(db)
             elif choice == 1:
-                manager.manage_generic(db,"Character",add_character,list_characters,update_character,delete_character)
+                manager.manage_characters(db)
             elif choice == 2:
-                manager.manage_generic(db,"Object",add_object,list_objects,update_object,delete_object)
+                manager.manage_generic(db, "Object", add_object, list_objects, update_object, delete_object)
             elif choice == 3:
-                manager.manage_generic(db,"Quest",add_quest,list_quests,update_quest,delete_quest)
+                manager.manage_generic(db, "Quest", add_quest, list_quests, update_quest, delete_quest)
             elif choice == 4:
-                manager.manage_generic(db,"Monster",add_monster,list_monsters,update_monster,delete_monster)
+                manager.manage_generic(db, "Monster", add_monster, list_monsters, update_monster, delete_monster)
             elif choice == 5:
-                manager.manage_generic(db,"NPC",add_pnj,list_pnjs,update_pnj,delete_pnj)
+                manager.manage_generic(db, "NPC", add_pnj, list_pnjs, update_pnj, delete_pnj)
             elif choice == 6:
                 break
-
 
 curses.wrapper(main_menu)

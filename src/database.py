@@ -44,21 +44,24 @@ class Database:
                        )
                        """)
 
+            # Drop old tables if they exist
+            cur.execute("DROP TABLE IF EXISTS Personnage CASCADE")
 
-            # Characters (Personnage) Table
+            # Create the new Character table
             cur.execute("""
-                       CREATE TABLE IF NOT EXISTS Personnage (
-                           id_personnage serial PRIMARY KEY,
-                           nom text,
-                           classe text,
-                           force integer,
-                           agilite integer,
-                           intelligence integer,
-                           pv integer,
-                           mana integer,
-                           id_joueur integer REFERENCES Joueur(id_joueur)
-                       )
-                       """)
+                        CREATE TABLE IF NOT EXISTS Personnage (
+                            id serial PRIMARY KEY,
+                            nom text NOT NULL,
+                            classe text NOT NULL,
+                            vie integer DEFAULT 100,
+                            mana integer DEFAULT 50,
+                            force integer DEFAULT 10,
+                            intelligence integer DEFAULT 10,
+                            agilite integer DEFAULT 10,
+                            utilisateur text NOT NULL
+                        )
+                        """)
+
             self._connection.commit()
 
         # CRUD Operations for Personnage

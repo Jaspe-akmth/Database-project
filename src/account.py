@@ -46,6 +46,20 @@ def update_player(db: Database, player_id, new_level=None, new_xp=None, new_mone
         db._connection.commit()
 
 
+def get_player_id(db: Database, username):
+    """
+    Retrieves the player ID using the username.
+    """
+    with db._connection.cursor() as cur:
+        cur.execute("""
+        SELECT id
+        FROM Joueur
+        WHERE username = %s
+        """, (username,))
+        result = cur.fetchone()
+        return result[0] if result else None
+
+
 def delete_player(db: Database, player_id):
     """
     Deletes a player from the database.
