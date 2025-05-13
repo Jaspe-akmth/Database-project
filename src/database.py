@@ -83,6 +83,30 @@ class Database:
                 )
             """)
 
+            # Table Monstre
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS Monstre (
+                    id_monstre SERIAL PRIMARY KEY,
+                    nom TEXT NOT NULL,
+                    attaque INTEGER,
+                    defense INTEGER,
+                    vie INTEGER
+                )
+            """)
+
+            # Table Butin
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS Butin (
+                    id_monstre INTEGER,
+                    id_objet INTEGER,
+                    quantite INTEGER DEFAULT 1,
+                    probabilite FLOAT CHECK (probabilite BETWEEN 0 AND 1),
+                    PRIMARY KEY (id_monstre, id_objet),
+                    FOREIGN KEY (id_monstre) REFERENCES Monstre(id_monstre),
+                    FOREIGN KEY (id_objet) REFERENCES Objet(id_objet)
+                )
+            """)
+
             self._connection.commit()
 
         # CRUD Operations for Personnage
@@ -291,3 +315,33 @@ class Database:
                     """, (nom, type_, puissance, defense, soin, effet, prix))
             self._connection.commit()
 
+    def add_monstre(self, nom, attaque, defense, vie):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+                INSERT INTO Monstre (nom, attaque, defense, vie)
+                VALUES (%s, %s, %s, %s)
+            """, (nom, attaque, defense, vie))
+            self._connection.commit()
+
+    def list_monstres(self):
+        with self._connection.cursor() as cur:
+            cur.execute("SELECT id_monstre, nom, attaque, defense, vie FROM Monstre")
+            return cur.fetchall()
+
+    def add_butin(self, id_monstre, id_objet, quantite, probabilite):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+                INSERT INTO Butin (id_monstre, id_objet, quantite, probabilite)
+                VALUES (%s, %s, %s, %s)
+            """, (id_monstre, id_objet, quantite, probabilite))
+            self._connection.commit()
+
+    def get_butins(self, id_monstre):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+                SELECT o.nom, b.quantite, b.probabilite
+                FROM Butin b
+                JOIN Objet o ON b.id_objet = o.id_objet
+                WHERE b.id_monstre = %s
+            """, (id_monstre,))
+            return cur.fetchall()

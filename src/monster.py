@@ -1,12 +1,11 @@
-# monster.py
 from database import Database
 
-def add_monster(db: Database, name, attack, defense, hp, reward_gold):
+def add_monster(db: Database, name, attack, defense, hp):
     with db._connection.cursor() as cur:
         cur.execute("""
-        INSERT INTO Monstre (nom, attaque, defense, pv, recompense_or)
-        VALUES (%s, %s, %s, %s, %s)
-        """, (name, attack, defense, hp, reward_gold))
+        INSERT INTO Monstre (nom, attaque, defense, vie)
+        VALUES (%s, %s, %s, %s)
+        """, (name, attack, defense, hp))
         db._connection.commit()
 
 def list_monsters(db: Database):
@@ -27,4 +26,3 @@ def delete_monster(db: Database, monster_id):
     with db._connection.cursor() as cur:
         cur.execute("DELETE FROM Monstre WHERE id_monstre = %s", (monster_id,))
         db._connection.commit()
-

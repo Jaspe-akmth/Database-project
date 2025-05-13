@@ -62,12 +62,16 @@ class MenuManager:
         for idx, row in enumerate(menu):
             x = w // 2 - len(row) // 2
             y = h // 2 - len(menu) // 2 + idx
-            if idx == selected_row_idx:
-                self.stdscr.attron(curses.color_pair(1))
-                self.stdscr.addstr(y, x, row)
-                self.stdscr.attroff(curses.color_pair(1))
-            else:
-                self.stdscr.addstr(y, x, row)
+            truncated_row = row[:curses.COLS - 4]
+            try:
+                if idx == selected_row_idx:
+                    self.stdscr.attron(curses.color_pair(1))
+                    self.stdscr.addstr(y, x, truncated_row)
+                    self.stdscr.attroff(curses.color_pair(1))
+                else:
+                    self.stdscr.addstr(y, x, truncated_row)
+            except curses.error:
+                pass
         self.stdscr.refresh()
 
     def navigate(self, menu):
@@ -499,3 +503,76 @@ class MenuManager:
 
             elif choice == 4:  # Back
                 break
+
+    def manage_monsters(self, db):
+        """
+        Affiche les monstres avec pagination et permet de consulter leurs caractéristiques + butins.
+        """
+        monstres = db.list_monstres()
+        if not monstres:
+            self.popup_message("Aucun monstre trouvé.")
+            return
+
+        page_size = 15
+        page = 0
+
+        while True:
+            self.stdscr.clear()
+            total_pages = (len(monstres) - 1) // page_size + 1
+            start = page * page_size
+            end = start + page_size
+            current_page_monstres = monstres[start:end]
+
+            self.stdscr.addstr(1, 2, f"--- Monstres (Page {page + 1}/{total_pages}) ---")
+            y = 3
+            menu_options = []
+            for m in current_page_monstres:
+                line = f"{m[0]} - {m[1]}"
+                menu_options.append(line)
+                self.stdscr.addstr(y, 2, line[:curses.COLS - 4])
+                y += 1
+
+            if total_pages > 1:
+                self.stdscr.addstr(y + 1, 2,
+                                   "[←] Page précédente   [→] Page suivante   [Entrée] Voir détails   [Q] Quitter")
+
+            self.stdscr.refresh()
+            key = self.stdscr.getch()
+
+            if key == ord('q') or key == ord('Q'):
+                break
+            elif key == curses.KEY_RIGHT and page < total_pages - 1:
+                page += 1
+            elif key == curses.KEY_LEFT and page > 0:
+                page -= 1
+            elif key == curses.KEY_ENTER or key in [10, 13]:
+                self.stdscr.addstr(y + 3, 2, "Entrez l'ID du monstre à consulter : ")
+                curses.echo()
+                try:
+                    monstre_id = int(self.stdscr.getstr(y + 3, 40, 5).decode())
+                    curses.noecho()
+                    monstre = next((m for m in monstres if m[0] == monstre_id), None)
+                    if monstre:
+                        self.stdscr.clear()
+                        self.stdscr.addstr(2, 2, f"Nom     : {monstre[1]}")
+                        self.stdscr.addstr(3, 2, f"Attaque : {monstre[2]}")
+                        self.stdscr.addstr(4, 2, f"Défense : {monstre[3]}")
+                        self.stdscr.addstr(5, 2, f"Vie     : {monstre[4]}")
+
+                        # Affichage des butins
+                        butins = db.get_butins(monstre[0])
+                        y = 7
+                        if butins:
+                            self.stdscr.addstr(y, 2, "🎁 Butins possibles :")
+                            y += 1
+                            for b in butins:
+                                self.stdscr.addstr(y, 4, f"- {b[0]} x{b[1]} ({round(b[2] * 100)}%)")
+                                y += 1
+                        else:
+                            self.stdscr.addstr(y, 2, "Ce monstre n'a aucun butin.")
+                        self.stdscr.refresh()
+                        self.stdscr.getch()
+                    else:
+                        self.popup_message("ID invalide.")
+                except:
+                    self.popup_message("Entrée invalide.")

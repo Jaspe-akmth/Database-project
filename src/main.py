@@ -6,6 +6,7 @@ from pnj import *
 import curses
 from menu_manager import MenuManager
 from database import Database
+from import_monsters import import_monsters_from_xml
 import os
 
 def main_menu(stdscr):
@@ -14,8 +15,13 @@ def main_menu(stdscr):
     with Database() as db:
         db.initialize_db()
 
+        # Import des objets si fichier CSV présent
         if os.path.exists("data/objets.csv"):
             db.import_objects_from_csv("data/objets.csv")
+
+        # Import automatique des monstres si table vide
+        if os.path.exists("data/monstres.xml") and db.list_monstres() == []:
+            import_monsters_from_xml("data/monstres.xml")
 
         # === LOGIN WINDOW ===
         while True:
@@ -35,7 +41,7 @@ def main_menu(stdscr):
             elif choice == 3:
                 manager.manage_generic(db, "Quest", add_quest, list_quests, update_quest, delete_quest)
             elif choice == 4:
-                manager.manage_generic(db, "Monster", add_monster, list_monsters, update_monster, delete_monster)
+                manager.manage_monsters(db)
             elif choice == 5:
                 manager.manage_generic(db, "NPC", add_pnj, list_pnjs, update_pnj, delete_pnj)
             elif choice == 6:
