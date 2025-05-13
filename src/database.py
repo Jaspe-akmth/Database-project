@@ -58,6 +58,19 @@ class Database:
                         )
                         """)
 
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS Objet (
+                    id_objet SERIAL PRIMARY KEY,
+                    nom TEXT NOT NULL,
+                    type TEXT NOT NULL,
+                    puissance INTEGER,
+                    defense INTEGER,
+                    soin INTEGER,
+                    effet TEXT,
+                    prix INTEGER NOT NULL
+                )
+            """)
+
             # Create Inventory table
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS Inventaire (
@@ -247,24 +260,35 @@ class Database:
             reader = csv.DictReader(csvfile)
             with self._connection.cursor() as cur:
                 for row in reader:
-                    nom = row['Nom']
-                    type_ = row['Type'].lower().strip()  # arme, armure, potion, artefact
-                    prix = int(row['Prix'])
-                    prop = row['Propriétés'].lower()
+                    if not row['Prix'] or not row['Prix'].strip().isdigit():
+                        continue
+
+                    nom = row['Nom'].strip()
+                    type_ = row['Type'].lower().strip()
+                    prix = int(row['Prix'].strip())
+                    prop = row['Propriétés'].strip()
 
                     puissance = defense = soin = effet = None
 
-                    if 'attaque' in prop:
-                        puissance = int(prop.split(':')[1].strip())
-                    elif 'défense' in prop:
-                        defense = int(prop.split(':')[1].strip())
-                    elif 'soin' in prop:
-                        soin = int(prop.split(':')[1].strip())
+                    key_value = prop.split(':')
+                    if len(key_value) != 2:
+                        effet = prop
                     else:
-                        effet = prop.strip()
+                        key = key_value[0].strip().lower()
+                        value = key_value[1].strip()
+
+                        if key == 'puissance d\'attaque' and value.isdigit():
+                            puissance = int(value)
+                        elif key == 'défense' and value.isdigit():
+                            defense = int(value)
+                        elif key == 'soin' and value.isdigit():
+                            soin = int(value)
+                        else:
+                            effet = value
 
                     cur.execute("""
                         INSERT INTO Objet (nom, type, puissance, defense, soin, effet, prix)
                         VALUES (%s, %s, %s, %s, %s, %s, %s)
                     """, (nom, type_, puissance, defense, soin, effet, prix))
             self._connection.commit()
+

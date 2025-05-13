@@ -221,12 +221,35 @@ class MenuManager:
 
             elif choice == 1:  # List
                 self.stdscr.clear()
-                items = list_func(db)
-                self.stdscr.addstr(2, 2, f"--- List of {entity_name}s ---")
+
+                # Cas spécial : filtrer les objets par type
+                if entity_name == "Object":
+                    filter_types = ["All", "arme", "armure", "potion", "artefact"]
+                    selected = self.navigate(filter_types)
+                    selected_type = filter_types[selected]
+
+                    if selected_type == "All":
+                        items = list_func(db)
+                    else:
+                        # list_func renvoie : (id_objet, nom, type)
+                        items = [item for item in list_func(db) if item[2].lower() == selected_type]
+
+                    self.stdscr.clear()
+                    self.stdscr.addstr(2, 2, f"--- {selected_type.capitalize()}s ---")
+                else:
+                    items = list_func(db)
+                    self.stdscr.addstr(2, 2, f"--- List of {entity_name}s ---")
+
                 y = 4
                 for item in items:
-                    self.stdscr.addstr(y, 2, f"{item[0]} - {item[1]}")
-                    y += 1
+                    line = f"{item[0]} - {item[1]}"
+                    max_width = curses.COLS - 4
+                    try:
+                        self.stdscr.addstr(y, 2, line[:max_width])
+                        y += 1
+                    except curses.error:
+                        break
+
                 self.stdscr.refresh()
                 self.stdscr.getch()
 
