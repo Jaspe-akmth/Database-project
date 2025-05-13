@@ -215,7 +215,6 @@ class MenuManager:
             action = submenu[choice]
 
             if entity_name == "Object" and action == "List Objects":
-                self.stdscr.clear()
                 filter_types = ["All", "arme", "armure", "potion", "artefact"]
                 selected = self.navigate(filter_types)
                 selected_type = filter_types[selected]
@@ -225,19 +224,36 @@ class MenuManager:
                 else:
                     items = [item for item in list_func(db) if item[2].lower() == selected_type]
 
-                self.stdscr.clear()
-                self.stdscr.addstr(2, 2, f"--- {selected_type.capitalize()}s ---")
-                y = 4
-                for item in items:
-                    line = f"{item[0]} - {item[1]} - Prix: {item[3]} PO"
-                    max_width = curses.COLS - 4
-                    try:
-                        self.stdscr.addstr(y, 2, line[:max_width])
-                        y += 1
-                    except curses.error:
+                page_size = 15
+                page = 0
+
+                while True:
+                    total_pages = (len(items) - 1) // page_size + 1
+                    start = page * page_size
+                    end = start + page_size
+                    current_page = items[start:end]
+
+                    self.stdscr.clear()
+                    self.stdscr.addstr(1, 2, f"--- {selected_type.capitalize()}s (page {page + 1}/{total_pages}) ---")
+                    y = 3
+                    for item in current_page:
+                        line = f"{item[0]} - {item[1]} - Prix: {item[3]} PO"
+                        try:
+                            self.stdscr.addstr(y, 2, line[:curses.COLS - 4])
+                            y += 1
+                        except curses.error:
+                            break
+
+                    self.stdscr.addstr(y + 1, 2, "[←] Précédent  [→] Suivant  [Q] Quitter")
+                    self.stdscr.refresh()
+                    key = self.stdscr.getch()
+
+                    if key in [ord("q"), ord("Q")]:
                         break
-                self.stdscr.refresh()
-                self.stdscr.getch()
+                    elif key == curses.KEY_RIGHT and page < total_pages - 1:
+                        page += 1
+                    elif key == curses.KEY_LEFT and page > 0:
+                        page -= 1
 
             elif action == "List Players" or action == "List Characters" or action == "List Quests" or action == "List Monsters" or action == "List NPCs":
                 self.stdscr.clear()
