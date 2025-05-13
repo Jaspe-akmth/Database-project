@@ -33,7 +33,7 @@ def add_object(db: Database, name, object_type, power, defense, effect, price):
 
 def list_objects(db: Database):
     with db._connection.cursor() as cur:
-        cur.execute("SELECT id_objet, nom, type FROM Objet")
+        cur.execute("SELECT id_objet, nom, type, prix FROM Objet")
         return cur.fetchall()
 
 def update_object(db: Database, object_id, new_name):

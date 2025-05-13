@@ -34,7 +34,7 @@ class MenuManager:
     SUB_MENUS = {
         "Manage Players":["List Players","Update Player","Delete Player","Back"],
         "Manage Characters":["Add Character","List Characters","Update Character","Delete Character","Back"],
-        "Manage Objects":["Add Object","List Objects","Update Object","Delete Object","Back"],
+        "Manage Objects": ["List Objects", "Back"],
         "Manage Quests":["Add Quest","List Quests","Update Quest","Delete Quest","Back"],
         "Manage Monsters":["Add Monster","List Monsters","Update Monster","Delete Monster","Back"],
         "Manage NPCs":["Add NPC","List NPCs","Update NPC","Delete NPC","Back"]
@@ -200,46 +200,45 @@ class MenuManager:
             elif choice == 2:  # Quit
                 exit()
 
-
-
     def manage_generic(self, db, entity_name, add_func, list_func, update_func, delete_func):
         """
         Generic method to manage any entity with CRUD operations.
         """
-        while True:
-            choice = self.navigate(self.SUB_MENUS[f"Manage {entity_name}s"])
+        submenu = self.SUB_MENUS[f"Manage {entity_name}s"]
 
-            if choice == 0:  # Add
+        while True:
+            choice = self.navigate(submenu)
+            action = submenu[choice]
+
+            if entity_name == "Object" and action == "List Objects":
                 self.stdscr.clear()
-                self.stdscr.addstr(2, 2, f"{entity_name} Name: ")
-                curses.echo()
-                name = self.stdscr.getstr(2, 25, 20).decode()
-                add_func(db, name)
-                self.stdscr.addstr(4, 2, f"{entity_name} '{name}' added successfully!")
+                filter_types = ["All", "arme", "armure", "potion", "artefact"]
+                selected = self.navigate(filter_types)
+                selected_type = filter_types[selected]
+
+                if selected_type == "All":
+                    items = list_func(db)
+                else:
+                    items = [item for item in list_func(db) if item[2].lower() == selected_type]
+
+                self.stdscr.clear()
+                self.stdscr.addstr(2, 2, f"--- {selected_type.capitalize()}s ---")
+                y = 4
+                for item in items:
+                    line = f"{item[0]} - {item[1]} - Prix: {item[3]} PO"
+                    max_width = curses.COLS - 4
+                    try:
+                        self.stdscr.addstr(y, 2, line[:max_width])
+                        y += 1
+                    except curses.error:
+                        break
                 self.stdscr.refresh()
                 self.stdscr.getch()
 
-            elif choice == 1:  # List
+            elif action == "List Players" or action == "List Characters" or action == "List Quests" or action == "List Monsters" or action == "List NPCs":
                 self.stdscr.clear()
-
-                # Cas spécial : filtrer les objets par type
-                if entity_name == "Object":
-                    filter_types = ["All", "arme", "armure", "potion", "artefact"]
-                    selected = self.navigate(filter_types)
-                    selected_type = filter_types[selected]
-
-                    if selected_type == "All":
-                        items = list_func(db)
-                    else:
-                        # list_func renvoie : (id_objet, nom, type)
-                        items = [item for item in list_func(db) if item[2].lower() == selected_type]
-
-                    self.stdscr.clear()
-                    self.stdscr.addstr(2, 2, f"--- {selected_type.capitalize()}s ---")
-                else:
-                    items = list_func(db)
-                    self.stdscr.addstr(2, 2, f"--- List of {entity_name}s ---")
-
+                items = list_func(db)
+                self.stdscr.addstr(2, 2, f"--- List of {entity_name}s ---")
                 y = 4
                 for item in items:
                     line = f"{item[0]} - {item[1]}"
@@ -249,11 +248,20 @@ class MenuManager:
                         y += 1
                     except curses.error:
                         break
-
                 self.stdscr.refresh()
                 self.stdscr.getch()
 
-            elif choice == 2:  # Update
+            elif action == "Add Character" or action == "Add Quest" or action == "Add Monster" or action == "Add NPC":
+                self.stdscr.clear()
+                self.stdscr.addstr(2, 2, f"{entity_name} Name: ")
+                curses.echo()
+                name = self.stdscr.getstr(2, 25, 20).decode()
+                add_func(db, name)
+                self.stdscr.addstr(4, 2, f"{entity_name} '{name}' added successfully!")
+                self.stdscr.refresh()
+                self.stdscr.getch()
+
+            elif "Update" in action:
                 self.stdscr.clear()
                 self.stdscr.addstr(2, 2, f"{entity_name} ID to update: ")
                 curses.echo()
@@ -265,7 +273,7 @@ class MenuManager:
                 self.stdscr.refresh()
                 self.stdscr.getch()
 
-            elif choice == 3:  # Delete
+            elif "Delete" in action:
                 self.stdscr.clear()
                 self.stdscr.addstr(2, 2, f"{entity_name} ID to delete: ")
                 curses.echo()
@@ -278,10 +286,10 @@ class MenuManager:
                 self.stdscr.refresh()
                 self.stdscr.getch()
 
-            elif choice == 4:
+            elif action == "Back":
                 break
 
-    # menu_manager.py
+
     def manage_players(self,db):
         """
         Display and manage player's info without asking for username.
