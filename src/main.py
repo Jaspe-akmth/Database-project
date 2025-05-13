@@ -1,18 +1,21 @@
-# main.py
 from character import *
 from object import *
 from quests import *
 from monster import *
 from pnj import *
-# main.py
 import curses
 from menu_manager import MenuManager
 from database import Database
+import os
+
 def main_menu(stdscr):
     manager = MenuManager(stdscr)
 
     with Database() as db:
         db.initialize_db()
+
+        if os.path.exists("data/objets.csv"):
+            db.import_objects_from_csv("data/objets.csv")
 
         # === LOGIN WINDOW ===
         while True:
@@ -36,6 +39,8 @@ def main_menu(stdscr):
             elif choice == 5:
                 manager.manage_generic(db, "NPC", add_pnj, list_pnjs, update_pnj, delete_pnj)
             elif choice == 6:
+                manager.manage_inventory(db)
+            elif choice == 7:
                 break
 
 curses.wrapper(main_menu)
