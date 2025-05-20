@@ -1,9 +1,7 @@
-from database import Database
-from typing import List, Tuple, Optional, Union
-
 # === PNJ de base ===
 
 def add_pnj(db: Database, name: str, description: str) -> bool:
+    
     try:
         with db._connection.cursor() as cur:
             cur.execute(
@@ -18,6 +16,7 @@ def add_pnj(db: Database, name: str, description: str) -> bool:
         return False
 
 def list_pnjs(db: Database) -> List[Tuple[int, str]]:
+    
     try:
         with db._connection.cursor() as cur:
             cur.execute("SELECT id_pnj, nom, description FROM PNJ ORDER BY nom")
@@ -27,6 +26,7 @@ def list_pnjs(db: Database) -> List[Tuple[int, str]]:
         return []
 
 def update_pnj(db: Database, pnj_id: int, new_name: str, new_description: str) -> bool:
+    
     try:
         with db._connection.cursor() as cur:
             cur.execute(
@@ -41,11 +41,15 @@ def update_pnj(db: Database, pnj_id: int, new_name: str, new_description: str) -
         return False
 
 def delete_pnj(db: Database, pnj_id: int) -> bool:
+    
     try:
         with db._connection.cursor() as cur:
+            # D'abord supprimer les dépendances
             cur.execute("DELETE FROM DialoguePNJ WHERE id_pnj = %s", (pnj_id,))
             cur.execute("DELETE FROM PNJ_Quete WHERE id_pnj = %s", (pnj_id,))
             cur.execute("DELETE FROM InventairePNJ WHERE id_pnj = %s", (pnj_id,))
+            
+            # Puis supprimer le PNJ
             cur.execute("DELETE FROM PNJ WHERE id_pnj = %s", (pnj_id,))
             db._connection.commit()
             return cur.rowcount > 0
@@ -57,6 +61,7 @@ def delete_pnj(db: Database, pnj_id: int) -> bool:
 # === Dialogues des PNJ ===
 
 def add_pnj_dialogue(db: Database, pnj_id: int, texte: str) -> bool:
+    
     try:
         with db._connection.cursor() as cur:
             cur.execute(
@@ -71,6 +76,7 @@ def add_pnj_dialogue(db: Database, pnj_id: int, texte: str) -> bool:
         return False
 
 def get_pnj_dialogues(db: Database, pnj_id: int) -> List[str]:
+    
     try:
         with db._connection.cursor() as cur:
             cur.execute(
