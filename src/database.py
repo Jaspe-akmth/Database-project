@@ -2,7 +2,7 @@ import psycopg
 import psycopg.abc
 
 class Database:
-    def __init__(self, host="localhost", port=5432, user="jaspe", password="1", dbname="infoh303"):
+    def __init__(self, host="localhost", port=5432, user="kodi", password="", dbname="infoh303"):
         """
         Creates a database connection.
         """
@@ -104,6 +104,25 @@ class Database:
                     PRIMARY KEY (id_monstre, id_objet),
                     FOREIGN KEY (id_monstre) REFERENCES Monstre(id_monstre),
                     FOREIGN KEY (id_objet) REFERENCES Objet(id_objet)
+                )
+            """)
+
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS Quete (
+                    id_quete SERIAL PRIMARY KEY,
+                    nom TEXT NOT NULL,
+                    niveau INTEGER NOT NULL
+                )
+            """)
+
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS QueteRecompense (
+                    id_quete INTEGER,
+                    money INTEGER DEFAULT 0,
+                    xp INTEGER DEFAULT 0,
+                    id_objet INTEGER,
+                    FOREIGN KEY (id_objet) REFERENCES Objet(id_objet),
+                    FOREIGN KEY (id_quete) REFERENCES Quete(id_quete)
                 )
             """)
 
@@ -345,3 +364,18 @@ class Database:
                 WHERE b.id_monstre = %s
             """, (id_monstre,))
             return cur.fetchall()
+    
+    def add_quest(self, name, desc, level):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+                INSERT INTO Quetes (nom, description, niveau)
+                VALUES (%s, %s, %s)
+            """, (name, desc, level))
+            return cur.fetchone()
+    
+    def get_item_id_by_name(self, name):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+                SELECT id_objet FROM Objets WHERE nom = %s
+            """, (name,))
+            return cur.fetchone()[0]

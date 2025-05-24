@@ -271,13 +271,27 @@ class MenuManager:
                 self.stdscr.refresh()
                 self.stdscr.getch()
 
-            elif action == "Add Character" or action == "Add Quest" or action == "Add Monster" or action == "Add NPC":
+            elif action == "Add Character" or action == "Add Monster" or action == "Add NPC":
                 self.stdscr.clear()
                 self.stdscr.addstr(2, 2, f"{entity_name} Name: ")
                 curses.echo()
                 name = self.stdscr.getstr(2, 25, 20).decode()
                 add_func(db, name)
                 self.stdscr.addstr(4, 2, f"{entity_name} '{name}' added successfully!")
+                self.stdscr.refresh()
+                self.stdscr.getch()
+            
+            elif action == "Add Quest":
+                self.stdscr.clear()
+                self.stdscr.addstr(2, 2, f"{entity_name} Name: ")
+                curses.echo()
+                name = self.stdscr.getstr(2, 15, 20).decode()
+                self.stdscr.addstr(3, 2, "Description: ")
+                desc = self.stdscr.getstr(3, 15, 120).decode()
+                self.stdscr.addstr(4, 2, "Level: ")
+                level = int(self.stdscr.getstr(4, 15, 20).decode())
+                add_func(db, name, desc, level)
+                self.stdscr.addstr(6, 2, f"{entity_name} '{name}' added successfully!")
                 self.stdscr.refresh()
                 self.stdscr.getch()
 
