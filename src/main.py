@@ -1,78 +1,52 @@
+from character import *
+from object import *
+from quests import *
+from monster import *
+from pnj import *
+import curses
+from menu_manager import MenuManager
 from database import Database
-from pnj import add_pnj, list_pnjs, add_pnj_dialogue, get_pnj_dialogues, buy_item_from_pnj, sell_item_to_pnj
-from quest import create_quest, assign_quest_to_pnj, get_quests_from_pnj, complete_quest
+from import_monsters import import_monsters_from_xml
+import os
 
-def main():
-    db = Database() 
+def main_menu(stdscr):
+    manager = MenuManager(stdscr)
 
-    while True:
-        print("\n===== MENU PRINCIPAL =====")
-        print("1. Ajouter un PNJ")
-        print("2. Lister les PNJ")
-        print("3. Ajouter un dialogue à un PNJ")
-        print("4. Créer une quête")
-        print("5. Assigner une quête à un PNJ")
-        print("6. Voir les quêtes d’un PNJ")
-        print("7. Compléter une quête")
-        print("8. Acheter un objet à un PNJ")
-        print("9. Vendre un objet à un PNJ")
-        print("0. Quitter")
-        choix = input("Choix: ")
+    with Database() as db:
+        db.initialize_db()
 
-        if choix == "1":
-            nom = input("Nom du PNJ: ")
-            desc = input("Description: ")
-            if add_pnj(db, nom, desc):
-                print("PNJ ajouté.")
-        elif choix == "2":
-            pnjs = list_pnjs(db)
-            for p in pnjs:
-                print(f"ID: {p[0]} - Nom: {p[1]} - Desc: {p[2]}")
-        elif choix == "3":
-            pnj_id = int(input("ID du PNJ: "))
-            texte = input("Texte du dialogue: ")
-            if add_pnj_dialogue(db, pnj_id, texte):
-                print("Dialogue ajouté.")
-        elif choix == "4":
-            nom = input("Nom de la quête: ")
-            desc = input("Description: ")
-            diff = int(input("Difficulté (1-10): "))
-            or_recomp = int(input("Or: "))
-            xp_recomp = int(input("XP: "))
-            q_id = create_quest(db, nom, desc, diff, or_recomp, xp_recomp)
-            print(f"Quête créée avec ID {q_id}.")
-        elif choix == "5":
-            pnj_id = int(input("ID du PNJ: "))
-            quest_id = int(input("ID de la quête: "))
-            if assign_quest_to_pnj(db, pnj_id, quest_id):
-                print("Quête assignée.")
-        elif choix == "6":
-            pnj_id = int(input("ID du PNJ: "))
-            quests = get_quests_from_pnj(db, pnj_id)
-            for q in quests:
-                print(f"{q}")
-        elif choix == "7":
-            player_id = int(input("ID du joueur: "))
-            quest_id = int(input("ID de la quête: "))
-            result = complete_quest(db, player_id, quest_id)
-            print(result)
-        elif choix == "8":
-            player_id = int(input("ID du joueur: "))
-            pnj_id = int(input("ID du PNJ: "))
-            item_id = int(input("ID de l'objet: "))
-            result = buy_item_from_pnj(db, player_id, pnj_id, item_id)
-            print(result)
-        elif choix == "9":
-            player_id = int(input("ID du joueur: "))
-            pnj_id = int(input("ID du PNJ: "))
-            item_id = int(input("ID de l'objet: "))
-            result = sell_item_to_pnj(db, player_id, pnj_id, item_id)
-            print(result)
-        elif choix == "0":
-            print("Au revoir !")
-            break
-        else:
-            print("Choix invalide.")
+        # Import des objets si fichier CSV présent
+        if os.path.exists("data/objets.csv"):
+            db.import_objects_from_csv("data/objets.csv")
 
-if __name__ == "__main__":
-    main()
+        # Import automatique des monstres si table vide
+        if os.path.exists("data/monstres.xml") and db.list_monstres() == []:
+            import_monsters_from_xml("data/monstres.xml")
+
+        # === LOGIN WINDOW ===
+        while True:
+            is_logged_in = manager.login_window(db)
+            if is_logged_in:
+                break
+
+        # === MAIN MENU ===
+        while True:
+            choice = manager.navigate(MenuManager.MAIN_MENU)
+            if choice == 0:
+                manager.manage_players(db)
+            elif choice == 1:
+                manager.manage_characters(db)
+            elif choice == 2:
+                manager.manage_generic(db, "Object", add_object, list_objects, update_object, delete_object)
+            elif choice == 3:
+                manager.manage_generic(db, "Quest", add_quest, list_quests, update_quest, delete_quest)
+            elif choice == 4:
+                manager.manage_monsters(db)
+            elif choice == 5:
+                manager.manage_generic(db, "NPC", add_pnj, list_pnjs, update_pnj, delete_pnj)
+            elif choice == 6:
+                manager.manage_inventory(db)
+            elif choice == 7:
+                break
+
+curses.wrapper(main_menu)
