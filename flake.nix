@@ -10,7 +10,7 @@
           pkgs = import nixpkgs { inherit system; };
         in {
           devShell = with pkgs; mkShell {
-            buildInputs = with pkgs; [ poetry python3 python311Packages.pytest ];
+            buildInputs = with pkgs; [ poetry python312 python312Packages.pytest python312Packages.psycopg ];
           };
         }
       );
