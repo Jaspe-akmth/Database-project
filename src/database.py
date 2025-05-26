@@ -381,3 +381,19 @@ class Database:
                 LIMIT 1
             """)
             return cur.fetchone()  # (type, total)
+
+    def monstres_avec_meilleures_recompenses_par_vie(self, top_n=10):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+                SELECT m.nom, 
+                       SUM(b.quantite * o.prix) AS total_or,
+                       m.vie,
+                       ROUND(SUM(b.quantite * o.prix)::numeric / NULLIF(m.vie, 0), 2) AS or_par_vie
+                FROM Monstre m
+                JOIN Butin b ON m.id_monstre = b.id_monstre
+                JOIN Objet o ON b.id_objet = o.id_objet
+                GROUP BY m.id_monstre, m.nom, m.vie
+                ORDER BY or_par_vie DESC
+                LIMIT %s;
+            """, (top_n,))
+            return cur.fetchall()

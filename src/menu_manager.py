@@ -20,6 +20,7 @@ class MenuManager:
         "Manage Monsters",
         "Manage NPCs",
         "Manage Inventory",
+        "Classement monstres",
         "Quit"
     ]
 
@@ -604,3 +605,21 @@ class MenuManager:
                         self.popup_message("ID invalide.")
                 except:
                     self.popup_message("Entrée invalide.")
+
+    def show_gold_per_hp_ranking(self, db):
+        resultats = db.monstres_avec_meilleures_recompenses_par_vie()
+
+        self.stdscr.clear()
+        self.stdscr.addstr(1, 2, "🏆 Classement des monstres (récompense or / PV) :")
+        y = 3
+        for r in resultats:
+            nom, total_or, vie, ratio = r
+            line = f"{nom} | Récompense: {total_or} or | PV: {vie} | Ratio: {ratio} or/PV"
+            try:
+                self.stdscr.addstr(y, 2, line[:curses.COLS - 4])
+                y += 1
+            except curses.error:
+                break
+        self.stdscr.addstr(y + 1, 2, "Appuyez sur une touche pour revenir...")
+        self.stdscr.refresh()
+        self.stdscr.getch()
