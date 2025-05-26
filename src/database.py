@@ -111,12 +111,12 @@ class Database:
 
         # CRUD Operations for Personnage
 
-    def add_personnage(self, nom, classe, force, agilite, intelligence, pv, mana, id_joueur):
+    def add_personnage(self, nom, classe, vie, mana, force, intelligence, agilite, utilisateur):
         with self._connection.cursor() as cur:
             cur.execute("""
-              INSERT INTO Personnage (nom, classe, force, agilite, intelligence, pv, mana, id_joueur)
-              VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-              """, (nom, classe, force, agilite, intelligence, pv, mana, id_joueur))
+                INSERT INTO Personnage (nom, classe, vie, mana, force, intelligence, agilite, utilisateur)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            """, (nom, classe, vie, mana, force, intelligence, agilite, utilisateur))
 
             # Create Inventory table
             cur.execute("""
@@ -139,6 +139,11 @@ class Database:
                SELECT id_personnage, nom, classe FROM Personnage
                WHERE id_joueur = %s
                """, (id_joueur,))
+            return cur.fetchall()
+
+    def get_all_characters_from_database(self):
+        with self._connection.cursor() as cur:
+            cur.execute("SELECT nom, classe, vie, mana, force, intelligence, agilite, utilisateur FROM Personnage")
             return cur.fetchall()
 
     def list_players(self):

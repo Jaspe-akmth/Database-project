@@ -25,8 +25,9 @@ class MenuManager:
 
     CHARACTER_MENU = [
         "Add Character",
-        "View Character Info",
+        "View Your Characters Info",
         "Update Character",
+        "List All Characters",
         "Back"
     ]
 
@@ -204,6 +205,19 @@ class MenuManager:
             elif choice == 2:  # Quit
                 exit()
 
+    def display_list(self,title,lines):
+        self.stdscr.clear()
+        self.stdscr.addstr(2,2,f"--- {title} ---")
+        y = 4
+        for line in lines:
+            try:
+                self.stdscr.addstr(y,2,line[:curses.COLS - 4])
+                y += 1
+            except curses.error:
+                break
+        self.stdscr.refresh()
+        self.stdscr.getch()
+
     def manage_generic(self, db, entity_name, add_func, list_func, update_func, delete_func):
         """
         Generic method to manage any entity with CRUD operations.
@@ -360,26 +374,7 @@ class MenuManager:
             elif choice == 2:  # Back
                 break
 
-        def manage_characters(self,db):
-            """
-            Display and manage characters without asking for username.
-            """
-            while True:
-                choice = self.navigate(["View Characters","Back"])
 
-                if choice == 0:  # View Characters
-                    self.stdscr.clear()
-                    characters = get_characters_for_player(db,self.current_user[1])
-
-                    y = 4
-                    for char in characters:
-                        self.stdscr.addstr(y,2,f"{char[0]} - {char[1]} ({char[2]}) | HP: {char[3]} Mana: {char[4]}")
-                        y += 1
-                    self.stdscr.refresh()
-                    self.stdscr.getch()
-
-                elif choice == 1:  # Back
-                    break
 
     # menu_manager.py
     def manage_characters(self, db):
@@ -463,9 +458,11 @@ class MenuManager:
                 update_character(db, character_id, new_vie, new_mana, new_force, new_intelligence, new_agilite)
                 self.popup_message("Character updated successfully!")
 
-            elif choice == 3:  # Back
-                break
+            elif choice == 3:  #List All Characters
+                self.list_all_characters(db)
 
+            elif choice == 4:  # Back
+                break
 
     def manage_inventory(self, db):
         while True:
@@ -592,3 +589,59 @@ class MenuManager:
                         self.popup_message("ID invalide.")
                 except:
                     self.popup_message("Entrée invalide.")
+
+    def list_all_characters(self,db):
+        characters = db.get_all_characters_from_database()
+
+        # Largeurs de colonnes (ajuste si besoin)
+        widths = {
+            "Nom":20,
+            "Classe":15,
+            "Vie":6,
+            "Mana":6,
+            "Force":7,
+            "Int":5,
+            "Agi":5,
+            "Utilisateur":20
+        }
+
+        # En-tête formatée
+        header = f"{'Nom':<{widths['Nom']}} {'Classe':<{widths['Classe']}} {'Vie':<{widths['Vie']}} {'Mana':<{widths['Mana']}} {'Force':<{widths['Force']}} {'Int':<{widths['Int']}} {'Agi':<{widths['Agi']}} {'Utilisateur':<{widths['Utilisateur']}}"
+
+        # Formater les lignes
+        lines = []
+        for c in characters:
+            line = f"{c[0]:<{widths['Nom']}} {c[1]:<{widths['Classe']}} {c[2]:<{widths['Vie']}} {c[3]:<{widths['Mana']}} {c[4]:<{widths['Force']}} {c[5]:<{widths['Int']}} {c[6]:<{widths['Agi']}} {c[7]:<{widths['Utilisateur']}}"
+            lines.append(line)
+
+        page_size = curses.LINES - 6  # espace pour l'en-tête + instructions
+        page = 0
+        total_pages = max(1,(len(lines) + page_size - 1) // page_size)
+
+        while True:
+            self.stdscr.clear()
+            self.stdscr.addstr(1,2,f"--- All Characters (Page {page + 1}/{total_pages}) ---")
+            self.stdscr.addstr(3,2,header[:curses.COLS - 4])
+            self.stdscr.addstr(4,2,"-" * min(len(header),curses.COLS - 4))
+
+            y = 5
+            for i in range(page * page_size,min((page + 1) * page_size,len(lines))):
+                self.stdscr.addstr(y,2,lines[i][:curses.COLS - 4])
+                y += 1
+
+            self.stdscr.addstr(curses.LINES - 2,2,"↑↓ pour naviguer, Entrée pour revenir")
+            self.stdscr.refresh()
+
+            key = self.stdscr.getch()
+            if key == curses.KEY_DOWN and page < total_pages - 1:
+                page += 1
+            elif key == curses.KEY_UP and page > 0:
+                page -= 1
+            elif key in [curses.KEY_ENTER,10,13]:
+                break
+
+
+
+
+
+

@@ -7,6 +7,9 @@ import curses
 from menu_manager import MenuManager
 from database import Database
 from import_monsters import import_monsters_from_xml
+from import_characters import import_characters_from_json
+
+
 import os
 
 def main_menu(stdscr):
@@ -22,6 +25,9 @@ def main_menu(stdscr):
         # Import automatique des monstres si table vide
         if os.path.exists("data/monstres.xml") and db.list_monstres() == []:
             import_monsters_from_xml("data/monstres.xml")
+
+        if os.path.exists("data/personnages.json"):
+            import_characters_from_json("data/personnages.json")
 
         # === LOGIN WINDOW ===
         while True:
