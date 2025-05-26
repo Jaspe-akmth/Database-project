@@ -107,6 +107,25 @@ class Database:
                 )
             """)
 
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS Quete (
+                    id_quete SERIAL PRIMARY KEY,
+                    nom TEXT NOT NULL,
+                    niveau INTEGER,
+                    recompense_or INTEGER
+                )
+            """)
+
+            cur.execute("""
+               CREATE TABLE IF NOT EXISTS Quete_Objet (
+                    id_quete INTEGER,
+                    id_objet INTEGER,
+                    PRIMARY KEY (id_quete, id_objet),
+                    FOREIGN KEY (id_quete) REFERENCES Quete(id_quete),
+                    FOREIGN KEY (id_objet) REFERENCES Objet(id_objet)
+               )
+            """)
+
             self._connection.commit()
 
         # CRUD Operations for Personnage
@@ -345,3 +364,20 @@ class Database:
                 WHERE b.id_monstre = %s
             """, (id_monstre,))
             return cur.fetchall()
+
+    def object_type_most_frequent_level5(self):
+        """
+        Retourne le type d'objet le plus souvent offert en récompense de quêtes de niveau 5.
+        """
+        with self._connection.cursor() as cur:
+            cur.execute("""
+                SELECT o.type, COUNT(*) AS total
+                FROM Quete_Objet qo
+                JOIN Quete q ON qo.id_quete = q.id_quete
+                JOIN Objet o ON qo.id_objet = o.id_objet
+                WHERE q.niveau = 5
+                GROUP BY o.type
+                ORDER BY total DESC
+                LIMIT 1
+            """)
+            return cur.fetchone()  # (type, total)

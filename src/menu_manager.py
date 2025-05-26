@@ -34,7 +34,7 @@ class MenuManager:
     SUB_MENUS = {
         "Manage Players":["List Players","Update Player","Delete Player","Back"],
         "Manage Characters":["Add Character","List Characters","Update Character","Delete Character","Back"],
-        "Manage Objects": ["List Objects", "Back"],
+        "Manage Objects": ["List Objects", "Most commonly offered object as a quest reward (level 5)", "Back"],
         "Manage Quests":["Add Quest","List Quests","Update Quest","Delete Quest","Back"],
         "Manage Monsters":["Add Monster","List Monsters","Update Monster","Delete Monster","Back"],
         "Manage NPCs":["Add NPC","List NPCs","Update NPC","Delete NPC","Back"]
@@ -303,6 +303,18 @@ class MenuManager:
                     self.stdscr.addstr(4, 2, f"{entity_name} '{item_id}' deleted successfully.")
                 else:
                     self.stdscr.addstr(4, 2, "Operation canceled.")
+                self.stdscr.refresh()
+                self.stdscr.getch()
+
+            elif entity_name == "Object" and action == "Most commonly offered object as a quest reward (level 5)":
+                result = db.object_type_most_frequent_level5()
+                self.stdscr.clear()
+                if result:
+                    self.stdscr.addstr(2, 2, f"Type d'objet le plus fréquent en récompense de quêtes de niveau 5 :")
+                    self.stdscr.addstr(3, 4, f"{result[0].capitalize()} ({result[1]} fois)")
+                else:
+                    self.stdscr.addstr(2, 2, "Aucun résultat trouvé.")
+                self.stdscr.addstr(5, 2, "Appuyez sur une touche pour revenir...")
                 self.stdscr.refresh()
                 self.stdscr.getch()
 
