@@ -33,7 +33,7 @@ class MenuManager:
 
 
     SUB_MENUS = {
-        "Manage Players":["List Players","Update Player","Delete Player","Back"],
+        "Manage Players":["Details Player","Update Player","Delete Player", "List All Players","Back"],
         "Manage Characters":["Add Character","List Characters","Update Character","Delete Character","Back"],
         "Manage Objects": ["List Objects", "Back"],
         "Manage Quests":["Add Quest","List Quests","Update Quest","Delete Quest","Back"],
@@ -323,15 +323,20 @@ class MenuManager:
             elif action == "Back":
                 break
 
-
     def manage_players(self,db):
         """
-        Display and manage player's info without asking for username.
+        Display and manage players.
         """
         while True:
-            choice = self.navigate(["View Player Info","Update Player Info","Back"])
+            choice = self.navigate([
+                "Details Player",  # 0
+                "Update Player",  # 1
+                "Delete Player",  # 2
+                "List All Players",  # 3
+                "Back"  # 4
+            ])
 
-            if choice == 0:  # View Player Info
+            if choice == 0:  # List Your Players (current logged user)
                 self.stdscr.clear()
                 info = get_player_details(db,self.current_user[1])
                 if info:
@@ -349,6 +354,10 @@ class MenuManager:
             elif choice == 1:  # Update Player Info
                 self.stdscr.clear()
                 info = get_player_details(db,self.current_user[1])
+                if not info:
+                    self.popup_message("Player not found.")
+                    continue
+
                 player_id = info[0]
 
                 # Prompts for new values
@@ -366,15 +375,29 @@ class MenuManager:
                 new_money = int(new_money) if new_money.isdigit() else None
 
                 curses.noecho()
-
-                # === Update in database ===
                 update_player(db,player_id,new_level,new_xp,new_money)
                 self.popup_message(f"Player '{info[1]}' updated successfully!")
 
-            elif choice == 2:  # Back
+            elif choice == 2:  # Delete Player
+                info = get_player_details(db,self.current_user[1])
+                if not info:
+                    self.popup_message("Player not found.")
+                    continue
+
+                player_id = info[0]
+                confirm = self.confirm_delete("Player",player_id)
+                if confirm:
+                    delete_player(db,player_id)
+                    self.popup_message(f"Player ID {player_id} deleted.")
+                    return  # sortir du menu car compte supprimé
+                else:
+                    self.popup_message("Deletion cancelled.")
+
+            elif choice == 3:  # List All Players (admin-style)
+                self.list_all_players(db)
+
+            elif choice == 4:  # Back
                 break
-
-
 
     # menu_manager.py
     def manage_characters(self, db):
@@ -614,22 +637,27 @@ class MenuManager:
             line = f"{c[0]:<{widths['Nom']}} {c[1]:<{widths['Classe']}} {c[2]:<{widths['Vie']}} {c[3]:<{widths['Mana']}} {c[4]:<{widths['Force']}} {c[5]:<{widths['Int']}} {c[6]:<{widths['Agi']}} {c[7]:<{widths['Utilisateur']}}"
             lines.append(line)
 
-        page_size = curses.LINES - 6  # espace pour l'en-tête + instructions
+        # On réserve 5 lignes pour titre + header + instructions
+        page_size = curses.LINES - 5
         page = 0
         total_pages = max(1,(len(lines) + page_size - 1) // page_size)
 
         while True:
             self.stdscr.clear()
             self.stdscr.addstr(1,2,f"--- All Characters (Page {page + 1}/{total_pages}) ---")
-            self.stdscr.addstr(3,2,header[:curses.COLS - 4])
-            self.stdscr.addstr(4,2,"-" * min(len(header),curses.COLS - 4))
+            self.stdscr.addstr(2,2,header[:curses.COLS - 4])
+            self.stdscr.addstr(3,2,"-" * min(len(header),curses.COLS - 4))
 
-            y = 5
+            y = 4
             for i in range(page * page_size,min((page + 1) * page_size,len(lines))):
-                self.stdscr.addstr(y,2,lines[i][:curses.COLS - 4])
-                y += 1
+                if y < curses.LINES - 1:
+                    self.stdscr.addstr(y,2,lines[i][:curses.COLS - 4])
+                    y += 1
+                else:
+                    break
 
-            self.stdscr.addstr(curses.LINES - 2,2,"↑↓ pour naviguer, Entrée pour revenir")
+            # Ligne d'instruction collée en bas
+            self.stdscr.addstr(curses.LINES - 1,2,"↑↓ pour naviguer, Entrée pour revenir"[:curses.COLS - 4])
             self.stdscr.refresh()
 
             key = self.stdscr.getch()
@@ -640,8 +668,48 @@ class MenuManager:
             elif key in [curses.KEY_ENTER,10,13]:
                 break
 
+    def list_all_players(self,db):
+        players = db.get_all_players_from_database()
 
+        widths = {
+            "ID":4,
+            "Username":20,
+            "Level":6,
+            "XP":10,
+            "Money":8,
+            "Slots":6
+        }
 
+        header = f"{'ID':<{widths['ID']}} {'Username':<{widths['Username']}} {'Level':<{widths['Level']}} {'XP':<{widths['XP']}} {'Money':<{widths['Money']}} {'Slots':<{widths['Slots']}}"
 
+        lines = [
+            f"{p[0]:<{widths['ID']}} {p[1]:<{widths['Username']}} {p[2]:<{widths['Level']}} {p[3]:<{widths['XP']}} {p[4]:<{widths['Money']}} {p[5]:<{widths['Slots']}}"
+            for p in players
+        ]
 
+        page_size = curses.LINES - 5
+        page = 0
+        total_pages = max(1,(len(lines) + page_size - 1) // page_size)
 
+        while True:
+            self.stdscr.clear()
+            self.stdscr.addstr(1,2,f"--- All Players (Page {page + 1}/{total_pages}) ---")
+            self.stdscr.addstr(2,2,header[:curses.COLS - 4])
+            self.stdscr.addstr(3,2,"-" * min(len(header),curses.COLS - 4))
+
+            y = 4
+            for i in range(page * page_size,min((page + 1) * page_size,len(lines))):
+                if y < curses.LINES - 1:
+                    self.stdscr.addstr(y,2,lines[i][:curses.COLS - 4])
+                    y += 1
+
+            self.stdscr.addstr(curses.LINES - 1,2,"↑↓ pour naviguer, Entrée pour revenir"[:curses.COLS - 4])
+            self.stdscr.refresh()
+
+            key = self.stdscr.getch()
+            if key == curses.KEY_DOWN and page < total_pages - 1:
+                page += 1
+            elif key == curses.KEY_UP and page > 0:
+                page -= 1
+            elif key in [curses.KEY_ENTER,10,13]:
+                break

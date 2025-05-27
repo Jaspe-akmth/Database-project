@@ -79,3 +79,13 @@ def login_player(db: Database, username, password):
         WHERE username = %s AND password = %s
         """, (username, password))
         return cur.fetchone()
+
+def get_all_players_from_database(self):
+    with self._connection.cursor() as cur:
+        cur.execute("""
+            SELECT id, username, level, xp, money, inventory_slots
+            FROM Joueur
+            ORDER BY id
+        """)
+        return cur.fetchall()
+

@@ -30,14 +30,15 @@ class Database:
             # Create the new Joueur table
             cur.execute("""
                        CREATE TABLE IF NOT EXISTS Joueur (
-                           id serial PRIMARY KEY,
-                           username text NOT NULL UNIQUE,
-                           password text NOT NULL,
-                           level integer DEFAULT 1,
-                           xp integer DEFAULT 0,
-                           money integer DEFAULT 100,
-                           inventory_slots integer DEFAULT 20
-                       )
+                            id INTEGER PRIMARY KEY,
+                            username text NOT NULL UNIQUE,
+                            password text NOT NULL,
+                            level integer DEFAULT 1,
+                            xp integer DEFAULT 0,
+                            money integer DEFAULT 100,
+                            inventory_slots integer DEFAULT 20
+                            )
+
                        """)
 
             # Drop old tables if they exist
@@ -156,25 +157,22 @@ class Database:
             """)
             return [record[0] for record in cur]
 
-    def list_player_names(self):
-        """
-        Get a list of all players with their ID and name
-        """
+    def get_all_players_from_database(self):
         with self._connection.cursor() as cur:
             cur.execute("""
-            SELECT id_joueur, nom_joueur FROM Joueur
+                SELECT id, username, level, xp, money, inventory_slots
+                FROM Joueur
+                ORDER BY id
             """)
-            return [record for record in cur]
+            return cur.fetchall()
 
-    def get_player_details(self, id: int):
-        """
-        Get the name, level, xp and money of a player
-        """
+    def get_player_details(self,username):
         with self._connection.cursor() as cur:
             cur.execute("""
-            SELECT nom_joueur, niveau, xp, argent FROM Joueur
-            WHERE id_joueur = %s
-            """, (id,))
+                SELECT id, username, level, xp, money
+                FROM Joueur
+                WHERE username = %s
+            """,(username,))
             return cur.fetchone()
 
     def update_player_money(self, id: int, change: int) -> bool:
