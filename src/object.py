@@ -33,8 +33,9 @@ def add_object(db: Database, name, object_type, power, defense, effect, price):
 
 def list_objects(db: Database):
     with db._connection.cursor() as cur:
-        cur.execute("SELECT id_objet, nom, type, prix FROM Objet")
-        return cur.fetchall()
+        cur.execute("SELECT id_objet, nom, type, puissance, defense, soin, effet, prix FROM Objet")
+        rows = cur.fetchall()
+        return [GameObject(*row) for row in rows]
 
 def update_object(db: Database, object_id, new_name):
     with db._connection.cursor() as cur:

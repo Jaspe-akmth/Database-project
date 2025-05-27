@@ -256,7 +256,7 @@ class MenuManager:
                     self.stdscr.addstr(1, 2, f"--- {selected_type.capitalize()}s (page {page + 1}/{total_pages}) ---")
                     y = 3
                     for item in current_page:
-                        line = f"{item[0]} - {item[1]} - Prix: {item[3]} PO"
+                        line = str(item)
                         try:
                             self.stdscr.addstr(y, 2, line[:curses.COLS - 4])
                             y += 1
