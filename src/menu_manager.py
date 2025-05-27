@@ -20,6 +20,7 @@ class MenuManager:
         "Manage Monsters",
         "Manage NPCs",
         "Manage Inventory",
+        "Classement monstres",
         "Quit"
     ]
 
@@ -35,7 +36,7 @@ class MenuManager:
     SUB_MENUS = {
         "Manage Players":["Details Player","Update Player","Delete Player", "List All Players","Back"],
         "Manage Characters":["Add Character","List Characters","Update Character","Delete Character","Back"],
-        "Manage Objects": ["List Objects", "Back"],
+        "Manage Objects": ["List Objects", "Most commonly offered object as a quest reward (level 5)", "Back"],
         "Manage Quests":["Add Quest","List Quests","Update Quest","Delete Quest","Back"],
         "Manage Monsters":["Add Monster","List Monsters","Update Monster","Delete Monster","Back"],
         "Manage NPCs":["Add NPC","List NPCs","Update NPC","Delete NPC","Back"]
@@ -285,13 +286,27 @@ class MenuManager:
                 self.stdscr.refresh()
                 self.stdscr.getch()
 
-            elif action == "Add Character" or action == "Add Quest" or action == "Add Monster" or action == "Add NPC":
+            elif action == "Add Character" or action == "Add Monster" or action == "Add NPC":
                 self.stdscr.clear()
                 self.stdscr.addstr(2, 2, f"{entity_name} Name: ")
                 curses.echo()
                 name = self.stdscr.getstr(2, 25, 20).decode()
                 add_func(db, name)
                 self.stdscr.addstr(4, 2, f"{entity_name} '{name}' added successfully!")
+                self.stdscr.refresh()
+                self.stdscr.getch()
+            
+            elif action == "Add Quest":
+                self.stdscr.clear()
+                self.stdscr.addstr(2, 2, f"{entity_name} Name: ")
+                curses.echo()
+                name = self.stdscr.getstr(2, 15, 20).decode()
+                self.stdscr.addstr(3, 2, "Description: ")
+                desc = self.stdscr.getstr(3, 15, 120).decode()
+                self.stdscr.addstr(4, 2, "Level: ")
+                level = int(self.stdscr.getstr(4, 15, 20).decode())
+                add_func(db, name, desc, level)
+                self.stdscr.addstr(6, 2, f"{entity_name} '{name}' added successfully!")
                 self.stdscr.refresh()
                 self.stdscr.getch()
 
@@ -317,6 +332,18 @@ class MenuManager:
                     self.stdscr.addstr(4, 2, f"{entity_name} '{item_id}' deleted successfully.")
                 else:
                     self.stdscr.addstr(4, 2, "Operation canceled.")
+                self.stdscr.refresh()
+                self.stdscr.getch()
+
+            elif entity_name == "Object" and action == "Most commonly offered object as a quest reward (level 5)":
+                result = db.object_type_most_frequent_level5()
+                self.stdscr.clear()
+                if result:
+                    self.stdscr.addstr(2, 2, f"Type d'objet le plus fréquent en récompense de quêtes de niveau 5 :")
+                    self.stdscr.addstr(3, 4, f"{result[0].capitalize()} ({result[1]} fois)")
+                else:
+                    self.stdscr.addstr(2, 2, "Aucun résultat trouvé.")
+                self.stdscr.addstr(5, 2, "Appuyez sur une touche pour revenir...")
                 self.stdscr.refresh()
                 self.stdscr.getch()
 
@@ -713,3 +740,20 @@ class MenuManager:
                 page -= 1
             elif key in [curses.KEY_ENTER,10,13]:
                 break
+    def show_gold_per_hp_ranking(self, db):
+        resultats = db.monstres_avec_meilleures_recompenses_par_vie()
+
+        self.stdscr.clear()
+        self.stdscr.addstr(1, 2, "🏆 Classement des monstres (récompense or / PV) :")
+        y = 3
+        for r in resultats:
+            nom, total_or, vie, ratio = r
+            line = f"{nom} | Récompense: {total_or} or | PV: {vie} | Ratio: {ratio} or/PV"
+            try:
+                self.stdscr.addstr(y, 2, line[:curses.COLS - 4])
+                y += 1
+            except curses.error:
+                break
+        self.stdscr.addstr(y + 1, 2, "Appuyez sur une touche pour revenir...")
+        self.stdscr.refresh()
+        self.stdscr.getch()

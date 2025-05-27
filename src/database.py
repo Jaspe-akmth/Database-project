@@ -2,12 +2,13 @@ import psycopg
 import psycopg.abc
 
 class Database:
-    def __init__(self, host="localhost", port=5432, user="jaspe", password="1", dbname="infoh303"):
+    def __init__(self, host="localhost", port=5432, user="kodi", password="", dbname="infoh303"):
         """
         Creates a database connection.
         """
         self._connection = psycopg.connect(
-            host=host, port=port, user=user, password=password, dbname=dbname
+            host="/var/run/postgresql",  # socket UNIX par défaut
+            dbname="infoh303"
         )
 
     def __enter__(self):
@@ -106,6 +107,25 @@ class Database:
                     FOREIGN KEY (id_monstre) REFERENCES Monstre(id_monstre),
                     FOREIGN KEY (id_objet) REFERENCES Objet(id_objet)
                 )
+            """)
+
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS Quete (
+                    id_quete SERIAL PRIMARY KEY,
+                    nom TEXT NOT NULL,
+                    niveau INTEGER,
+                    recompense_or INTEGER
+                )
+            """)
+
+            cur.execute("""
+               CREATE TABLE IF NOT EXISTS Quete_Objet (
+                    id_quete INTEGER,
+                    id_objet INTEGER,
+                    PRIMARY KEY (id_quete, id_objet),
+                    FOREIGN KEY (id_quete) REFERENCES Quete(id_quete),
+                    FOREIGN KEY (id_objet) REFERENCES Objet(id_objet)
+               )
             """)
 
             self._connection.commit()
@@ -347,4 +367,37 @@ class Database:
                 JOIN Objet o ON b.id_objet = o.id_objet
                 WHERE b.id_monstre = %s
             """, (id_monstre,))
+            return cur.fetchall()
+
+    def object_type_most_frequent_level5(self):
+        """
+        Retourne le type d'objet le plus souvent offert en récompense de quêtes de niveau 5.
+        """
+        with self._connection.cursor() as cur:
+            cur.execute("""
+                SELECT o.type, COUNT(*) AS total
+                FROM Quete_Objet qo
+                JOIN Quete q ON qo.id_quete = q.id_quete
+                JOIN Objet o ON qo.id_objet = o.id_objet
+                WHERE q.niveau = 5
+                GROUP BY o.type
+                ORDER BY total DESC
+                LIMIT 1
+            """)
+            return cur.fetchone()  # (type, total)
+
+    def monstres_avec_meilleures_recompenses_par_vie(self, top_n=10):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+                SELECT m.nom, 
+                       SUM(b.quantite * o.prix) AS total_or,
+                       m.vie,
+                       ROUND(SUM(b.quantite * o.prix)::numeric / NULLIF(m.vie, 0), 2) AS or_par_vie
+                FROM Monstre m
+                JOIN Butin b ON m.id_monstre = b.id_monstre
+                JOIN Objet o ON b.id_objet = o.id_objet
+                GROUP BY m.id_monstre, m.nom, m.vie
+                ORDER BY or_par_vie DESC
+                LIMIT %s;
+            """, (top_n,))
             return cur.fetchall()
