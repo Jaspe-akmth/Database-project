@@ -7,7 +7,8 @@ class Database:
         Creates a database connection.
         """
         self._connection = psycopg.connect(
-            host=host, port=port, user=user, password=password, dbname=dbname
+            host="/var/run/postgresql",  # socket UNIX par défaut
+            dbname="infoh303"
         )
 
     def __enter__(self):
