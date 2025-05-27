@@ -2,7 +2,7 @@ import psycopg
 import psycopg.abc
 
 class Database:
-    def __init__(self, host="localhost", port=5432, user="jaspe", password="1", dbname="infoh303"):
+    def __init__(self, host="localhost", port=5432, user="kodi", password="", dbname="infoh303"):
         """
         Creates a database connection.
         """
