@@ -1,4 +1,7 @@
-def create_quest(db: Database, name: str, description: str, difficulty: int, 
+from database import Database
+from typing import Optional, List, Tuple, Union
+
+def create_quest(db: Database, name: str, description: str, difficulty: int,
                 gold_reward: int, xp_reward: int) -> Optional[int]:
     """
     Crée une nouvelle quête

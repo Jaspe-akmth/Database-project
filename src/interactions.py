@@ -1,3 +1,6 @@
+from database import Database
+from typing import List, Tuple, Union
+
 # === PNJ de base ===
 
 def add_pnj(db: Database, name: str, description: str) -> bool:
