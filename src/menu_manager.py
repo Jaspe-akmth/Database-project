@@ -195,8 +195,12 @@ class MenuManager:
                 xp = self.validate_integer_input("XP: ",5,2)
                 money = self.validate_integer_input("Money: ",6,2)
 
+                try:
                 # 👇 Create Player
-                player_id = add_player(db,username,password,level,xp,money)
+                    player_id = add_player(db,username,password,level,xp,money)
+                except ValueError as e:
+                    self.popup_message(str(e))  # ou print(e)
+                    return False
 
                 if player_id:
                     self.popup_message(f"Player '{username}' created with ID {player_id}!")

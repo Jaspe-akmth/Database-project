@@ -18,7 +18,9 @@ def add_player(db: Database, username, password, level=1, xp=0, money=100):
             new_id = cur.fetchone()[0]
             return new_id
         except psycopg.errors.UniqueViolation:
+            db._connection.rollback()  # ⬅️ indispensable pour débloquer la session
             return None
+
 
 def get_player_details(db: Database, username):
     """

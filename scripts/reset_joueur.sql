@@ -1,5 +1,3 @@
--- Réinitialisation complète de la table Joueur
-
 DROP TABLE IF EXISTS Joueur CASCADE;
 
 CREATE TABLE Joueur (
@@ -12,7 +10,6 @@ CREATE TABLE Joueur (
     inventory_slots INTEGER DEFAULT 20
 );
 
--- Recréer la séquence d'auto-incrément si besoin
 CREATE SEQUENCE IF NOT EXISTS joueur_id_seq;
 SELECT setval('joueur_id_seq', (SELECT MAX(id) FROM Joueur)+1, false);
 
