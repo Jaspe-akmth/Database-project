@@ -183,7 +183,7 @@ def sell_item_to_pnj(db: Database, player_id: int, pnj_id: int, item_id: int) ->
             )
             base_price = cur.fetchone()[0]
             
-            # Le PNJ achète à 75% du prix de base (peut être ajusté)
+            # Le PNJ achète à 75% du prix de base
             sell_price = int(base_price * 0.75)
             
             # Démarrer la transaction
