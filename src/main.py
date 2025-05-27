@@ -47,6 +47,8 @@ def main_menu(stdscr):
             elif choice == 6:
                 manager.manage_inventory(db)
             elif choice == 7:
+                manager.show_gold_per_hp_ranking(db)
+            elif choice == 8:
                 break
 
 curses.wrapper(main_menu)

@@ -111,19 +111,19 @@ class Database:
                 CREATE TABLE IF NOT EXISTS Quete (
                     id_quete SERIAL PRIMARY KEY,
                     nom TEXT NOT NULL,
-                    niveau INTEGER NOT NULL
+                    niveau INTEGER,
+                    recompense_or INTEGER
                 )
             """)
 
             cur.execute("""
-                CREATE TABLE IF NOT EXISTS QueteRecompense (
+               CREATE TABLE IF NOT EXISTS Quete_Objet (
                     id_quete INTEGER,
-                    money INTEGER DEFAULT 0,
-                    xp INTEGER DEFAULT 0,
                     id_objet INTEGER,
-                    FOREIGN KEY (id_objet) REFERENCES Objet(id_objet),
-                    FOREIGN KEY (id_quete) REFERENCES Quete(id_quete)
-                )
+                    PRIMARY KEY (id_quete, id_objet),
+                    FOREIGN KEY (id_quete) REFERENCES Quete(id_quete),
+                    FOREIGN KEY (id_objet) REFERENCES Objet(id_objet)
+               )
             """)
 
             self._connection.commit()
@@ -364,41 +364,36 @@ class Database:
                 WHERE b.id_monstre = %s
             """, (id_monstre,))
             return cur.fetchall()
-    
-    def add_quest(self, name, desc, level):
+
+    def object_type_most_frequent_level5(self):
+        """
+        Retourne le type d'objet le plus souvent offert en récompense de quêtes de niveau 5.
+        """
         with self._connection.cursor() as cur:
             cur.execute("""
-                INSERT INTO Quetes (nom, description, niveau)
-                VALUES (%s, %s, %s)
-            """, (name, desc, level))
-            return cur.fetchone()
-    
-    def get_item_id_by_name(self, name):
-        with self._connection.cursor() as cur:
-            cur.execute("""
-                SELECT id_objet FROM Objets WHERE nom = %s
-            """, (name,))
-            return cur.fetchone()[0]
-        
-    def top_players(self, n):
-        with self._connection.cursor() as cur:
-            cur.execute("""
-            SELECT id, username, money FROM Joueur ORDER BY money DESC LIMIT %s
-            """, (n,))
-            return cur.fetchall()
-    
-    def player_with_most_chars_with_same_class(self):
-        with self._connection.cursor() as cur:
-            cur.execute("""
-            SELECT cc.id, cc.username, MAX(cc.count) as max
-            FROM (
-                SELECT j.id, j.username, COUNT(p.*) as count
-                FROM Joueur j, Personnage p
-                WHERE p.utilisateur = j.username
-                GROUP BY p.classe, j.id, j.username
-            ) cc
-            GROUP BY cc.id, cc.username
-            ORDER BY max DESC
-            LIMIT 1
+                SELECT o.type, COUNT(*) AS total
+                FROM Quete_Objet qo
+                JOIN Quete q ON qo.id_quete = q.id_quete
+                JOIN Objet o ON qo.id_objet = o.id_objet
+                WHERE q.niveau = 5
+                GROUP BY o.type
+                ORDER BY total DESC
+                LIMIT 1
             """)
-            return cur.fetchone()
+            return cur.fetchone()  # (type, total)
+
+    def monstres_avec_meilleures_recompenses_par_vie(self, top_n=10):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+                SELECT m.nom, 
+                       SUM(b.quantite * o.prix) AS total_or,
+                       m.vie,
+                       ROUND(SUM(b.quantite * o.prix)::numeric / NULLIF(m.vie, 0), 2) AS or_par_vie
+                FROM Monstre m
+                JOIN Butin b ON m.id_monstre = b.id_monstre
+                JOIN Objet o ON b.id_objet = o.id_objet
+                GROUP BY m.id_monstre, m.nom, m.vie
+                ORDER BY or_par_vie DESC
+                LIMIT %s;
+            """, (top_n,))
+            return cur.fetchall()

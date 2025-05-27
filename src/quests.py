@@ -1,12 +1,12 @@
 # quests.py
 from database import Database
 
-def add_quest(db: Database, name, description, level):
+def add_quest(db: Database, name, description, reward_gold, difficulty):
     with db._connection.cursor() as cur:
         cur.execute("""
-        INSERT INTO Quete (nom, description, niveau)
-        VALUES (%s, %s, %s)
-        """, (name, description, level))
+        INSERT INTO Quete (nom, description, recompense_or, niveau_difficulte)
+        VALUES (%s, %s, %s, %s)
+        """, (name, description, reward_gold, difficulty))
         db._connection.commit()
 
 def list_quests(db: Database):
