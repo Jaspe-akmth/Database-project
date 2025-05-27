@@ -1,10 +1,6 @@
 import curses
 from account import *
 from character import *
-from object import *
-from quests import *
-from monster import *
-from pnj import *
 
 class MenuManager:
     LOGIN_MENU = [

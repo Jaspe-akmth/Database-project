@@ -1,16 +1,12 @@
-from character import *
 from object import *
 from quests import *
-from monster import *
 from pnj import *
-import curses
 from menu_manager import MenuManager
 from database import Database
 from import_monsters import import_monsters_from_xml
 from import_characters import import_characters_from_json
 from import_players import import_players_from_csv
-
-
+import curses
 import os
 
 def main_menu(stdscr):
@@ -18,9 +14,6 @@ def main_menu(stdscr):
 
     with Database() as db:
         db.initialize_db()
-
-
-
 
         # Import des objets si fichier CSV présent
         if os.path.exists("data/objets.csv"):
