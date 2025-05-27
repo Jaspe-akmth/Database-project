@@ -5,44 +5,71 @@ def import_monsters_from_xml(xml_path):
     tree = ET.parse(xml_path)
     root = tree.getroot()
 
+    monsters_batch = []
+    drops_batch = []
+
     with Database() as db:
-        for monstre in root.findall("monstre"):
-            try:
-                nom = monstre.find("nom").text.strip()
-                attaque = monstre.find("attaque")
-                defense = monstre.find("defense")
-                vie = monstre.find("vie")
+        with db._connection.cursor() as cur:
 
-                if None in (attaque, defense, vie):
-                    continue  # Monstre incomplet
+            # Précharger les objets pour éviter les SELECT répétés
+            cur.execute("SELECT id_objet, nom FROM Objet")
+            objets_dict = {nom: id_objet for id_objet, nom in cur.fetchall()}
 
-                attaque = int(attaque.text)
-                defense = int(defense.text)
-                vie = int(vie.text)
+            for monstre in root.findall("monstre"):
+                try:
+                    nom = monstre.find("nom").text.strip()
+                    attaque = monstre.find("attaque")
+                    defense = monstre.find("defense")
+                    vie = monstre.find("vie")
 
-                # Ajout du monstre
-                db.add_monstre(nom, attaque, defense, vie)
-
-                # Récupération de l'ID du monstre inséré
-                with db._connection.cursor() as cur:
-                    cur.execute("SELECT id_monstre FROM Monstre WHERE nom = %s ORDER BY id_monstre DESC LIMIT 1", (nom,))
-                    res = cur.fetchone()
-                    if not res:
+                    if None in (attaque, defense, vie):
                         continue
-                    id_monstre = res[0]
 
-                # Ajout des butins
-                for drop in monstre.findall("drops/drop"):
-                    objet_nom = drop.find("objet").text.strip()
-                    quantite = int(drop.find("quantite").text)
-                    probabilite = float(drop.find("probabilite").text)
+                    attaque = int(attaque.text)
+                    defense = int(defense.text)
+                    vie = int(vie.text)
 
-                    # Trouver l'objet dans la table Objet
-                    with db._connection.cursor() as cur:
-                        cur.execute("SELECT id_objet FROM Objet WHERE nom = %s", (objet_nom,))
-                        obj = cur.fetchone()
-                        if obj:
-                            id_objet = obj[0]
-                            db.add_butin(id_monstre, id_objet, quantite, probabilite)
-            except Exception:
-                continue
+                    monsters_batch.append((nom, attaque, defense, vie))
+
+                except Exception:
+                    continue
+
+            # Insérer tous les monstres en une seule fois
+            cur.executemany("""
+                INSERT INTO Monstre (nom, attaque, defense, vie)
+                VALUES (%s, %s, %s, %s)
+            """, monsters_batch)
+
+            # Récupérer les IDs insérés
+            cur.execute("SELECT id_monstre, nom FROM Monstre ORDER BY id_monstre DESC LIMIT %s", (len(monsters_batch),))
+            inserted = cur.fetchall()
+            nom_to_id_monstre = {nom: id_monstre for id_monstre, nom in inserted}
+
+            # Deuxième passe pour récupérer les drops et lier les bons IDs
+            for monstre in root.findall("monstre"):
+                try:
+                    nom = monstre.find("nom").text.strip()
+                    id_monstre = nom_to_id_monstre.get(nom)
+                    if not id_monstre:
+                        continue
+
+                    for drop in monstre.findall("drops/drop"):
+                        objet_nom = drop.find("objet").text.strip()
+                        quantite = int(drop.find("quantite").text)
+                        probabilite = float(drop.find("probabilite").text)
+
+                        id_objet = objets_dict.get(objet_nom)
+                        if id_objet:
+                            drops_batch.append((id_monstre, id_objet, quantite, probabilite))
+
+                except Exception:
+                    continue
+
+            # Insertion des butins en une seule fois
+            cur.executemany("""
+                INSERT INTO Butin (id_monstre, id_objet, quantite, probabilite)
+                VALUES (%s, %s, %s, %s)
+            """, drops_batch)
+
+            db._connection.commit()
+
