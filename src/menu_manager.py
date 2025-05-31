@@ -1,6 +1,8 @@
 import curses
 from account import *
 from character import *
+import textwrap
+
 
 class MenuManager:
     LOGIN_MENU = [
@@ -297,31 +299,42 @@ class MenuManager:
                     self.popup_message("Aucune quête trouvée.")
                     return
 
-                lines = []
-                for q in quests:
-                    quest_id,nom,desc,or_,xp,diff,objets = q
-                    line1 = f"[{quest_id}] {nom} (Niv: {xp}, Diff: {diff})"
-                    line2 = f"→ {desc}"
-                    objets_str = objets if objets else "Aucun"
-                    line3 = f"Récompense: {or_} or | {xp} XP | Objets: {objets_str}"
-                    lines.append(line1)
-                    lines.append("    " + line2)
-                    lines.append("    " + line3)
-                    lines.append("")  # ligne vide entre les quêtes
-
-                page_size = curses.LINES - 5  # nombre total de lignes affichables
+                # Calcul du nombre de quêtes par page selon la hauteur de l'écran
+                available_lines = curses.LINES - 5  # marge pour titre/navigation
+                quests_per_page = max(1,available_lines // 3)
+                total_pages = (len(quests) + quests_per_page - 1) // quests_per_page
                 page = 0
-                total_pages = max(1,(len(lines) + page_size - 1) // page_size)
 
                 while True:
                     self.stdscr.clear()
                     self.stdscr.addstr(1,2,f"--- List of Quests (Page {page + 1}/{total_pages}) ---")
 
+                    start = page * quests_per_page
+                    end = min(start + quests_per_page,len(quests))
                     y = 3
-                    for i in range(page * page_size,min((page + 1) * page_size,len(lines))):
-                        if y < curses.LINES - 2:
-                            self.stdscr.addstr(y,2,lines[i][:curses.COLS - 4])
+
+                    for q in quests[start:end]:
+                        quest_id,nom,desc,or_,xp,diff,objets = q
+                        # Supprime les suffixes [x] du nom de quête
+                        import re
+                        nom = re.sub(r"\[\d+\]$","",nom).strip()
+
+                        objets_str = objets if objets else "Aucun"
+
+                        max_width = curses.COLS - 6
+                        self.stdscr.addstr(y,2,f"[{quest_id}] {nom} (Level: {diff})"[:curses.COLS - 4])
+                        y += 1
+
+                        # Wrap and display the description
+                        wrapped_desc = textwrap.wrap(desc,width=max_width)
+                        for line in wrapped_desc:
+                            self.stdscr.addstr(y,4,f"→ {line}"[:max_width])
                             y += 1
+
+                        # Display rewards after description
+                        reward_line = f"Récompense: {or_} or | {xp} XP | Objets: {objets_str}"
+                        self.stdscr.addstr(y,4,reward_line[:max_width])
+                        y += 2
 
                     self.stdscr.addstr(curses.LINES - 1,2,"[←] Précédent  [→] Suivant  [Q] Quitter"[:curses.COLS - 4])
                     self.stdscr.refresh()
@@ -333,6 +346,7 @@ class MenuManager:
                         page += 1
                     elif key == curses.KEY_LEFT and page > 0:
                         page -= 1
+
 
 
 
