@@ -425,18 +425,12 @@ class Database:
     def list_quests(self):
         with self._connection.cursor() as cur:
             cur.execute("""
-                SELECT 
-                    q.id_quete, 
-                    q.nom, 
-                    q.description, 
-                    q.recompense_or, 
-                    q.recompense_xp, 
-                    q.niveau_difficulte,
+                SELECT q.id_quete, q.nom, q.description, q.recompense_or, q.recompense_xp, q.niveau_difficulte,
                     STRING_AGG(o.nom, ', ') AS objets
                 FROM Quete q
                 LEFT JOIN Quete_Objet qo ON q.id_quete = qo.id_quete
                 LEFT JOIN Objet o ON qo.id_objet = o.id_objet
-                GROUP BY q.id_quete
+                GROUP BY q.id_quete, q.nom, q.description, q.recompense_or, q.recompense_xp, q.niveau_difficulte
                 ORDER BY q.id_quete
             """)
             return cur.fetchall()
@@ -466,4 +460,37 @@ class Database:
 
             self._connection.commit()
             return True
+
+    def add_quest(self,nom,description,recomp_or,recomp_xp,niveau,objets_ids=None):
+        try:
+            with self._connection.cursor() as cur:
+                cur.execute("""
+                    INSERT INTO Quete (nom, description, recompense_or, recompense_xp, niveau_difficulte)
+                    VALUES (%s, %s, %s, %s, %s)
+                    RETURNING id_quete
+                """,(nom,description,recomp_or,recomp_xp,niveau))
+
+                quest_id = cur.fetchone()[0]
+
+                if objets_ids:
+                    for obj_id in objets_ids:
+                        cur.execute("""
+                            INSERT INTO Quete_Objet (id_quete, id_objet)
+                            VALUES (%s, %s)
+                        """,(quest_id,obj_id))
+
+                self._connection.commit()
+                return quest_id
+        except Exception as e:
+            print(f"Erreur lors de l'ajout de la quête : {e}")
+            self._connection.rollback()
+            return None
+
+    def delete_quest(db,quest_id):
+        with db._connection.cursor() as cur:
+            cur.execute("DELETE FROM Quete WHERE id_quete = %s",(quest_id,))
+            db._connection.commit()
+            return cur.rowcount > 0  # True si une ligne a été supprimée
+
+
 

@@ -2,6 +2,7 @@ import curses
 from account import *
 from character import *
 import textwrap
+import re
 
 
 class MenuManager:
@@ -299,53 +300,80 @@ class MenuManager:
                     self.popup_message("Aucune quête trouvée.")
                     return
 
-                # Calcul du nombre de quêtes par page selon la hauteur de l'écran
-                available_lines = curses.LINES - 5  # marge pour titre/navigation
-                quests_per_page = max(1,available_lines // 3)
-                total_pages = (len(quests) + quests_per_page - 1) // quests_per_page
-                page = 0
+                nav_line = "[←] Précédent  [→] Suivant  [Q] Quitter"
+                footer_y = curses.LINES - 2
+                footer_x = max(2,(curses.COLS - len(nav_line)) // 2)
+                max_width = curses.COLS - 6
+
+                page_start_indices = [0]  # list of start indices per page
+                current_page = 0
 
                 while True:
                     self.stdscr.clear()
-                    self.stdscr.addstr(1,2,f"--- List of Quests (Page {page + 1}/{total_pages}) ---")
+                    self.stdscr.addstr(1,2,f"--- List of Quests (Page {current_page + 1}/{len(page_start_indices)}) ---")
 
-                    start = page * quests_per_page
-                    end = min(start + quests_per_page,len(quests))
+                    start = page_start_indices[current_page]
                     y = 3
+                    idx = start
 
-                    for q in quests[start:end]:
-                        quest_id,nom,desc,or_,xp,diff,objets = q
-                        # Supprime les suffixes [x] du nom de quête
-                        import re
+                    # Render quests until no space left or no more quests
+                    while idx < len(quests) and y < footer_y - 1:
+                        quest_id,nom,desc,or_,xp,diff,objets = quests[idx]
+
+                        # Cleanup
                         nom = re.sub(r"\[\d+\]$","",nom).strip()
-
+                        desc = " ".join(desc.split())
                         objets_str = objets if objets else "Aucun"
 
-                        max_width = curses.COLS - 6
-                        self.stdscr.addstr(y,2,f"[{quest_id}] {nom} (Level: {diff})"[:curses.COLS - 4])
+                        # Check if enough space for full quest block (~5 lines)
+                        # We'll count lines needed:
+                        desc_lines = min(2,len(textwrap.wrap(desc,width=max_width)))
+                        total_lines = 1 + desc_lines + 1 + 1  # title + desc + reward + empty line
+
+                        if y + total_lines > footer_y - 1:
+                            # Not enough space for this quest
+                            break
+
+                        # Print title
+                        self.stdscr.addstr(y,2,f"[{quest_id}] {nom} (Level: {diff})"[:max_width])
                         y += 1
 
-                        # Wrap and display the description
+                        # Print description (max 2 lines)
                         wrapped_desc = textwrap.wrap(desc,width=max_width)
-                        for line in wrapped_desc:
-                            self.stdscr.addstr(y,4,f"→ {line}"[:max_width])
+                        for i in range(desc_lines):
+                            prefix = "→ " if i == 0 else "  "
+                            self.stdscr.addstr(y,4,f"{prefix}{wrapped_desc[i]}"[:max_width])
                             y += 1
 
-                        # Display rewards after description
+                        # Print reward
                         reward_line = f"Récompense: {or_} or | {xp} XP | Objets: {objets_str}"
                         self.stdscr.addstr(y,4,reward_line[:max_width])
-                        y += 2
+                        y += 2  # blank line after quest
 
-                    self.stdscr.addstr(curses.LINES - 1,2,"[←] Précédent  [→] Suivant  [Q] Quitter"[:curses.COLS - 4])
+                        idx += 1
+
+                    # After loop, idx is the index after last rendered quest
+                    # Update page_start_indices to reflect this new page if going forward
+                    if current_page == len(page_start_indices) - 1 and idx < len(quests):
+                        page_start_indices.append(idx)
+
+                    # Draw footer nav line
+                    self.stdscr.move(footer_y,0)
+                    self.stdscr.clrtoeol()
+                    self.stdscr.addstr(footer_y,footer_x,nav_line)
+
                     self.stdscr.refresh()
 
                     key = self.stdscr.getch()
                     if key in [ord("q"),ord("Q")]:
                         break
-                    elif key == curses.KEY_RIGHT and page < total_pages - 1:
-                        page += 1
-                    elif key == curses.KEY_LEFT and page > 0:
-                        page -= 1
+                    elif key == curses.KEY_RIGHT:
+                        if current_page < len(page_start_indices) - 1:
+                            current_page += 1
+                    elif key == curses.KEY_LEFT:
+                        if current_page > 0:
+                            current_page -= 1
+
 
 
 
@@ -362,25 +390,35 @@ class MenuManager:
 
             elif action == "Add Quest":
                 self.stdscr.clear()
-                self.stdscr.addstr(2,2,f"{entity_name} Name: ")
                 curses.echo()
-                name = self.stdscr.getstr(2,15,30).decode()
+
+                self.stdscr.addstr(2,2,"Quest Name: ")
+                name = self.stdscr.getstr(2,20,60).decode()
 
                 self.stdscr.addstr(3,2,"Description: ")
-                desc = self.stdscr.getstr(3,15,80).decode()
+                desc = self.stdscr.getstr(3,20,100).decode()
 
-                self.stdscr.addstr(4,2,"Level: ")
-                level = int(self.stdscr.getstr(4,15,5).decode())
+                niveau = self.validate_integer_input("Level: ",4,2)
+                recomp_or = self.validate_integer_input("Gold Reward: ",5,2)
+                recomp_xp = self.validate_integer_input("XP Reward: ",6,2)
 
-                self.stdscr.addstr(5,2,"Difficulty: ")
-                difficulty = int(self.stdscr.getstr(5,15,5).decode())
+                self.stdscr.addstr(7,2,"Reward Object IDs (comma-separated, or leave blank): ")
+                ids_str = self.stdscr.getstr(7,52,100).decode().strip()
+                try:
+                    objets_ids = [int(id.strip()) for id in ids_str.split(',') if id.strip().isdigit()]
+                except ValueError:
+                    objets_ids = []
 
                 curses.noecho()
 
-                add_func(db,name,desc,level,difficulty)  # ✅ fix ici
-                self.stdscr.addstr(7,2,f"{entity_name} '{name}' added successfully!")
-                self.stdscr.refresh()
-                self.stdscr.getch()
+                # Ajout dans la base
+                new_id = db.add_quest(name,desc,niveau,recomp_or,recomp_xp,objets_ids)
+
+                if new_id:
+                    self.popup_message(f"Quest '{name}' created successfully with ID {new_id}.")
+                else:
+                    self.popup_message("Failed to create the quest.")
+
 
 
             elif "Update" in action:
@@ -394,6 +432,25 @@ class MenuManager:
                 self.stdscr.addstr(5, 2, f"{entity_name} '{item_id}' updated to '{new_name}'")
                 self.stdscr.refresh()
                 self.stdscr.getch()
+
+            elif action == "Delete Quest":
+                self.stdscr.clear()
+                self.stdscr.addstr(2,2,"Quest ID to delete: ")
+                curses.echo()
+                try:
+                    quest_id = int(self.stdscr.getstr(2,28,10).decode())
+                    curses.noecho()
+
+                    if self.confirm_delete("Quest",quest_id):
+                        success = db.delete_quest(quest_id)
+                        if success:
+                            self.popup_message(f"Quest ID {quest_id} deleted successfully.")
+                        else:
+                            self.popup_message("Failed to delete the quest (invalid ID?).")
+                    else:
+                        self.popup_message("Deletion cancelled.")
+                except ValueError:
+                    self.popup_message("Invalid ID entered.")
 
             elif "Delete" in action:
                 self.stdscr.clear()

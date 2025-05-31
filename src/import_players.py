@@ -21,7 +21,6 @@ def import_players_from_csv(csv_path):
                 batch.append((id_,username,default_password,level,xp,money,slots))
 
             except Exception as e:
-                print(f"⚠️ Ligne ignorée ({row.get('NomUtilisateur')}): {e}")
                 continue
 
     with Database() as db:

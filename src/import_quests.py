@@ -1,52 +1,65 @@
-def import_quests_from_xml(xml_path):
-    import xml.etree.ElementTree as ET
-    from database import Database
+import xml.etree.ElementTree as ET
+from database import Database
 
+def import_quests_from_xml(xml_path):
     tree = ET.parse(xml_path)
     root = tree.getroot()
+    inserted_count = 0
+    ignored_count = 0
 
     with Database() as db:
         with db._connection.cursor() as cur:
-            for quest in root.findall('quête'):
-                nom = quest.find('Nom').text.strip()
-                description = quest.find('Descripion').text.strip()
-                niveau = int(quest.find('Difficulté').text.strip())
-                xp = int(quest.find('Expérience').text.strip())
-                recompense = quest.find('Récompenses')
+            for quete in root.findall("quête"):
+                try:
+                    nom = quete.findtext("Nom", "").strip()
+                    description = quete.findtext("Descripion", "").strip()
+                    or_ = int(quete.find("Récompenses/Or").text.strip())
+                    xp = int(quete.findtext("Expérience", "0"))
+                    diff = int(quete.findtext("Difficulté", "1"))
 
-                or_amount = 0
-                if recompense is not None and recompense.find('Or') is not None:
-                    or_amount = int(recompense.find('Or').text.strip())
+                    # Vérifie si la quête existe déjà
+                    cur.execute("SELECT 1 FROM Quete WHERE nom = %s", (nom,))
+                    if cur.fetchone():
+                        ignored_count += 1
+                        continue
 
-                # Vérifie si la quête existe déjà
-                cur.execute("SELECT id_quete FROM Quete WHERE nom = %s", (nom,))
-                if cur.fetchone():
+                    # Insère la quête et récupère l'ID
+                    cur.execute("""
+                        INSERT INTO Quete (nom, description, recompense_or, recompense_xp, niveau_difficulte)
+                        VALUES (%s, %s, %s, %s, %s)
+                        RETURNING id_quete
+                    """, (nom, description, or_, xp, diff))
+                    quest_id = cur.fetchone()[0]
+                    inserted_count += 1
+
+                    # Gère l’objet en récompense (s’il existe)
+                    objets_elem = quete.find("Récompenses/Objets")
+                    if objets_elem is not None:
+                        obj_nom = objets_elem.text.strip()
+                        cur.execute("SELECT id_objet FROM Objet WHERE nom = %s", (obj_nom,))
+                        row = cur.fetchone()
+                        if row:
+                            obj_id = row[0]
+                            cur.execute("""
+                                INSERT INTO Quete_Objet (id_quete, id_objet)
+                                VALUES (%s, %s)
+                            """, (quest_id, obj_id))
+
+                except Exception as e:
+                    print(f"⚠️ Erreur dans une quête : {e}")
                     continue
 
-                # Insère la quête
-                cur.execute("""
-                    INSERT INTO Quete (nom, description, recompense_or, niveau_difficulte, recompense_xp)
-                    VALUES (%s, %s, %s, %s, %s)
-                    RETURNING id_quete
-                """, (nom, description, or_amount, niveau, xp))
-                id_quete = cur.fetchone()[0]
+            # 🔧 Met à jour proprement la séquence
+            cur.execute("""
+                SELECT setval('quete_id_quete_seq', (SELECT MAX(id_quete) FROM Quete), false)
+            """)
 
-                # Lier un objet existant si trouvé
-                if recompense is not None and recompense.find('Objets') is not None:
-                    objet_nom = recompense.find('Objets').text.strip()
+            db._connection.commit()
 
-                    cur.execute("SELECT id_objet FROM Objet WHERE nom = %s", (objet_nom,))
-                    result = cur.fetchone()
-                    if result:
-                        id_objet = result[0]
-                        cur.execute("""
-                            INSERT INTO Quete_Objet (id_quete, id_objet)
-                            VALUES (%s, %s)
-                        """, (id_quete, id_objet))
-                    else:
-                        print(f"[!] Objet non trouvé: {objet_nom} (non lié à la quête '{nom}')")
+    print(f"✅ {inserted_count} quêtes ajoutées, {ignored_count} ignorées.")
 
-        db._connection.commit()
+
+
 
 
 
