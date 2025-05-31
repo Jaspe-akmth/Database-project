@@ -36,9 +36,9 @@ class MenuManager:
         "Manage Players":["Details Player","Update Player","Delete Player", "List All Players","Back"],
         "Manage Characters":["Add Character","List Characters","Update Character","Delete Character","Back"],
         "Manage Objects": ["List Objects", "Most commonly offered object as a quest reward (level 5)", "Back"],
-        "Manage Quests":["Add Quest","List Quests",     "See Personal Quests", "Valider une quête (ID/Nom)",  "Delete Quest","Back"],
+        "Manage Quests":["List Quests", "See Personal Quests", "Valider une quête (ID/Nom)", "Back"],
         "Manage Monsters":["Add Monster","List Monsters","Update Monster","Delete Monster","Back"],
-        "Manage NPCs":["Add NPC","List NPCs","Update NPC","Delete NPC","Back"]
+        "Manage NPCs":["List NPCs","Details about an NPC","Back"]
     }
 
     INVENTORY_MENU = [
@@ -276,7 +276,7 @@ class MenuManager:
                 self.manage_quests(db)
 
 
-            elif action == "List Players" or action == "List Characters"  or action == "List Monsters" or action == "List NPCs":
+            elif action == "List Players" or action == "List Characters"  or action == "List Monsters" :
                 self.stdscr.clear()
                 items = list_func(db)
                 self.stdscr.addstr(2, 2, f"--- List of {entity_name}s ---")
@@ -291,6 +291,15 @@ class MenuManager:
                         break
                 self.stdscr.refresh()
                 self.stdscr.getch()
+
+
+            elif action == "List NPCs":
+                self.list_pnjs(db)
+            elif action == "Details about an NPC":
+                self.show_pnj_details(db)
+
+
+
 
             elif action == "See Personal Quests":
                 self.show_personal_quests(db)
@@ -441,24 +450,7 @@ class MenuManager:
                 self.stdscr.refresh()
                 self.stdscr.getch()
 
-            elif action == "Delete Quest":
-                self.stdscr.clear()
-                self.stdscr.addstr(2,2,"Quest ID to delete: ")
-                curses.echo()
-                try:
-                    quest_id = int(self.stdscr.getstr(2,28,10).decode())
-                    curses.noecho()
 
-                    if self.confirm_delete("Quest",quest_id):
-                        success = db.delete_quest(quest_id)
-                        if success:
-                            self.popup_message(f"Quest ID {quest_id} deleted successfully.")
-                        else:
-                            self.popup_message("Failed to delete the quest (invalid ID?).")
-                    else:
-                        self.popup_message("Deletion cancelled.")
-                except ValueError:
-                    self.popup_message("Invalid ID entered.")
 
             elif "Delete" in action:
                 self.stdscr.clear()
@@ -1017,5 +1009,133 @@ class MenuManager:
                 self.popup_message("❌ Erreur lors de la validation.")
         else:
             self.popup_message("❌ Quête introuvable.")
+
+    def list_pnjs(self,db):
+        pnjs = []
+        with db._connection.cursor() as cur:
+            cur.execute("SELECT id_pnj, nom FROM PNJ")
+            pnjs = cur.fetchall()
+
+        if not pnjs:
+            self.popup_message("Aucun PNJ trouvé.")
+            return
+
+        lines = [f"{p[0]} - {p[1]}" for p in pnjs]
+
+        page_size = curses.LINES - 5
+        page = 0
+        total_pages = max(1,(len(lines) + page_size - 1) // page_size)
+
+        while True:
+            self.stdscr.clear()
+            self.stdscr.addstr(1,2,f"--- List of NPCs (Page {page + 1}/{total_pages}) ---")
+            self.stdscr.addstr(2,2,"-" * 50)
+
+            y = 4
+            for i in range(page * page_size,min((page + 1) * page_size,len(lines))):
+                if y < curses.LINES - 1:
+                    self.stdscr.addstr(y,2,lines[i][:curses.COLS - 4])
+                    y += 1
+                else:
+                    break
+
+            self.stdscr.addstr(curses.LINES - 1,2,"↑↓ pour naviguer, Entrée pour revenir"[:curses.COLS - 4])
+            self.stdscr.refresh()
+
+            key = self.stdscr.getch()
+            if key == curses.KEY_DOWN and page < total_pages - 1:
+                page += 1
+            elif key == curses.KEY_UP and page > 0:
+                page -= 1
+            elif key in [curses.KEY_ENTER,10,13]:
+                break
+
+    def show_pnj_details(self,db):
+        self.stdscr.clear()
+        prompt = "Entrez l'ID ou le nom du PNJ : "
+        self.stdscr.addstr(2,2,prompt[:curses.COLS - 4])
+        self.stdscr.clrtoeol()
+        curses.echo()
+        user_input = self.stdscr.getstr(2,2 + len(prompt),60).decode().strip()
+        curses.noecho()
+
+        with db._connection.cursor() as cur:
+            if user_input.isdigit():
+                cur.execute("SELECT id_pnj, nom, dialogue FROM PNJ WHERE id_pnj = %s",(int(user_input),))
+            else:
+                cur.execute("SELECT id_pnj, nom, dialogue FROM PNJ WHERE LOWER(nom) = LOWER(%s)",(user_input,))
+            pnj = cur.fetchone()
+
+            if not pnj:
+                self.popup_message("PNJ introuvable.")
+                return
+
+            pnj_id,nom,dialogue = pnj
+
+            # Quêtes
+            cur.execute("""
+                SELECT q.nom FROM PNJ_Quete pq
+                JOIN Quete q ON pq.id_quete = q.id_quete
+                WHERE pq.id_pnj = %s
+            """,(pnj_id,))
+            quetes = [q[0] for q in cur.fetchall()]
+
+            cur.execute("""
+                SELECT o.nom, pi.quantite FROM PNJ_Inventaire pi
+                JOIN Objet o ON pi.id_objet = o.id_objet
+                WHERE pi.id_pnj = %s
+            """,(pnj_id,))
+            inventaire = cur.fetchall()
+
+        # Affichage
+        self.stdscr.clear()
+        max_width = curses.COLS - 4
+        max_height = curses.LINES - 2
+        y = 2
+
+        if y < max_height:
+            self.stdscr.addstr(y,2,f"Nom      : {nom}"[:max_width])
+            y += 1
+        if y < max_height:
+            self.stdscr.addstr(y,2,f"Dialogue : {dialogue}"[:max_width])
+            y += 2
+
+        if y < max_height:
+            self.stdscr.addstr(y,2,"🎯 Quêtes associées :"[:max_width])
+            y += 1
+        if quetes:
+            for q in quetes:
+                if y < max_height:
+                    self.stdscr.addstr(y,4,f"- {q}"[:max_width])
+                    y += 1
+        else:
+            if y < max_height:
+                self.stdscr.addstr(y,4,"Aucune quête."[:max_width])
+                y += 1
+
+        if y < max_height:
+            y += 1
+            self.stdscr.addstr(y,2,"🎒 Inventaire :"[:max_width])
+            y += 1
+        if inventaire:
+            for item,qty in inventaire:
+                if y < max_height:
+                    if qty > 1:
+                        self.stdscr.addstr(y,4,f"- {item} x{qty}"[:max_width])
+                    else:
+                        self.stdscr.addstr(y,4,f"- {item}"[:max_width])
+                    y += 1
+        else:
+            if y < max_height:
+                self.stdscr.addstr(y,4,"Aucun objet."[:max_width])
+                y += 1
+
+        if y + 2 < max_height:
+            self.stdscr.addstr(y + 2,2,"Appuyez sur une touche pour revenir..."[:max_width])
+
+        self.stdscr.refresh()
+        self.stdscr.getch()
+
+
 
 

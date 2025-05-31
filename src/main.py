@@ -7,6 +7,8 @@ from import_monsters import import_monsters_from_xml
 from import_characters import import_characters_from_json
 from import_players import import_players_from_csv
 from import_quests import import_quests_from_xml
+from import_pnjs import import_pnjs_from_json
+
 
 import curses
 import os
@@ -16,6 +18,9 @@ def main_menu(stdscr):
 
     with Database() as db:
         db.initialize_db()
+
+        if os.path.exists("data/pnjs.json"):
+            import_pnjs_from_json(db,"data/pnjs.json")
 
         # Import des objets si fichier CSV présent
         if os.path.exists("data/objets.csv"):
@@ -55,7 +60,8 @@ def main_menu(stdscr):
             elif choice == 4:
                 manager.manage_monsters(db)
             elif choice == 5:
-                manager.manage_generic(db)
+                manager.manage_generic(db,"NPC",add_pnj,list_pnjs,update_pnj,delete_pnj)
+
             elif choice == 6:
                 manager.manage_inventory(db)
             elif choice == 7:

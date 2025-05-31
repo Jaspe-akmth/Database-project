@@ -38,5 +38,6 @@ def update_quest(db: Database, quest_id, new_name):
 
 def delete_quest(db: Database, quest_id):
     with db._connection.cursor() as cur:
+
         cur.execute("DELETE FROM Quete WHERE id_quete = %s", (quest_id,))
         db._connection.commit()

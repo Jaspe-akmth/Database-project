@@ -142,6 +142,35 @@ class Database:
                 
             """)
 
+            # Table des PNJs
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS PNJ (
+                    id_pnj SERIAL PRIMARY KEY,
+                    nom TEXT NOT NULL UNIQUE,
+                    dialogue TEXT
+                )
+            """)
+
+            # Table PNJ_Quete (relation entre PNJs et Quêtes)
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS PNJ_Quete (
+                    id_pnj INTEGER REFERENCES PNJ(id_pnj),
+                    id_quete INTEGER REFERENCES Quete(id_quete),
+                    PRIMARY KEY (id_pnj, id_quete)
+                )
+            """)
+
+            # Table PNJ_Inventaire (relation entre PNJs et Objets)
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS PNJ_Inventaire (
+                    id_pnj INTEGER REFERENCES PNJ(id_pnj),
+                    id_objet INTEGER REFERENCES Objet(id_objet),
+                    quantite INTEGER DEFAULT 1,
+                    PRIMARY KEY (id_pnj, id_objet)
+                )
+            """)
+
+
 
 
 
