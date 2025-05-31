@@ -36,7 +36,7 @@ class MenuManager:
         "Manage Players":["Details Player","Update Player","Delete Player", "List All Players","Back"],
         "Manage Characters":["Add Character","List Characters","Update Character","Delete Character","Back"],
         "Manage Objects": ["List Objects", "Most commonly offered object as a quest reward (level 5)", "Back"],
-        "Manage Quests":["Add Quest","List Quests","Update Quest","Delete Quest","Back"],
+        "Manage Quests":["Add Quest","List Quests",     "See Personal Quests", "Valider une quête (ID/Nom)",  "Delete Quest","Back"],
         "Manage Monsters":["Add Monster","List Monsters","Update Monster","Delete Monster","Back"],
         "Manage NPCs":["Add NPC","List NPCs","Update NPC","Delete NPC","Back"]
     }
@@ -291,6 +291,14 @@ class MenuManager:
                         break
                 self.stdscr.refresh()
                 self.stdscr.getch()
+
+            elif action == "See Personal Quests":
+                self.show_personal_quests(db)
+
+            elif action == "Valider une quête (ID/Nom)":
+                self.validate_quest_by_input(db)
+
+
 
 
 
@@ -930,3 +938,84 @@ class MenuManager:
         self.stdscr.addstr(y + 1, 2, "Appuyez sur une touche pour revenir...")
         self.stdscr.refresh()
         self.stdscr.getch()
+
+
+
+    def show_personal_quests(self,db):
+        """
+        Affiche les quêtes validées par le joueur connecté.
+        """
+        player_id = self.current_user[0]
+
+        with db._connection.cursor() as cur:
+            cur.execute("""
+                SELECT q.id_quete, q.nom, q.description, q.recompense_or, q.recompense_xp, q.niveau_difficulte,
+                       STRING_AGG(o.nom, ', ') AS objets
+                FROM Quete q
+                JOIN Quete_Validation v ON q.id_quete = v.id_quete
+                LEFT JOIN Quete_Objet qo ON q.id_quete = qo.id_quete
+                LEFT JOIN Objet o ON qo.id_objet = o.id_objet
+                WHERE v.id_joueur = %s AND v.valide = TRUE
+                GROUP BY q.id_quete
+                ORDER BY q.id_quete
+            """,(player_id,))
+            rows = cur.fetchall()
+
+        if not rows:
+            self.popup_message("Aucune quête validée.")
+            return
+
+        max_width = curses.COLS - 6
+        lines = []
+
+        for q in rows:
+            quest_id,nom,desc,gold,xp,niveau,objets = q
+
+            nom = re.sub(r"\[\d+\]$","",nom).strip()
+            desc = " ".join(desc.split())
+            objets_str = objets if objets else "Aucun"
+
+            lines.append(f"[{quest_id}] {nom} (Niv. {niveau})")
+
+            wrapped_desc = textwrap.wrap(desc,width=max_width)
+            for i,line in enumerate(wrapped_desc):
+                prefix = "→ " if i == 0 else "  "
+                lines.append(f"{prefix}{line}")
+
+            lines.append(f"Récompenses : {gold} or, {xp} XP, Objets: {objets_str}")
+            lines.append("")
+
+        self.display_list("Vos quêtes validées",lines)
+
+    def validate_quest_by_input(self,db):
+        self.stdscr.clear()
+        prompt = "Entrez l'ID ou le nom de la quête à valider : "
+        self.stdscr.addstr(2,2,prompt)
+        self.stdscr.clrtoeol()
+        curses.echo()
+        user_input = self.stdscr.getstr(2,2 + len(prompt),60).decode().strip()
+        curses.noecho()
+
+        quest_id = None
+        with db._connection.cursor() as cur:
+            if user_input.isdigit():
+                # Recherche par ID
+                cur.execute("SELECT id_quete FROM Quete WHERE id_quete = %s",(int(user_input),))
+            else:
+                # Recherche par nom (insensible à la casse)
+                cur.execute("SELECT id_quete FROM Quete WHERE LOWER(nom) = LOWER(%s)",(user_input,))
+            row = cur.fetchone()
+
+            if row:
+                quest_id = row[0]
+
+        if quest_id:
+            success = db.validate_quest(self.current_user[0],quest_id)
+            if success:
+                self.popup_message("✅  Quête validée avec succès !")
+            else:
+                self.popup_message("❌ Erreur lors de la validation.")
+        else:
+            self.popup_message("❌ Quête introuvable.")
+
+
