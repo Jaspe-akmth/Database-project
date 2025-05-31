@@ -273,7 +273,7 @@ class MenuManager:
                 self.manage_quests(db)
 
 
-            elif action == "List Players" or action == "List Characters" or action == "List Quests" or action == "List Monsters" or action == "List NPCs":
+            elif action == "List Players" or action == "List Characters"  or action == "List Monsters" or action == "List NPCs":
                 self.stdscr.clear()
                 items = list_func(db)
                 self.stdscr.addstr(2, 2, f"--- List of {entity_name}s ---")
@@ -288,6 +288,53 @@ class MenuManager:
                         break
                 self.stdscr.refresh()
                 self.stdscr.getch()
+
+
+
+            elif action == "List Quests":
+                quests = list_func(db)
+                if not quests:
+                    self.popup_message("Aucune quête trouvée.")
+                    return
+
+                lines = []
+                for q in quests:
+                    quest_id,nom,desc,or_,xp,diff,objets = q
+                    line1 = f"[{quest_id}] {nom} (Niv: {xp}, Diff: {diff})"
+                    line2 = f"→ {desc}"
+                    objets_str = objets if objets else "Aucun"
+                    line3 = f"Récompense: {or_} or | {xp} XP | Objets: {objets_str}"
+                    lines.append(line1)
+                    lines.append("    " + line2)
+                    lines.append("    " + line3)
+                    lines.append("")  # ligne vide entre les quêtes
+
+                page_size = curses.LINES - 5  # nombre total de lignes affichables
+                page = 0
+                total_pages = max(1,(len(lines) + page_size - 1) // page_size)
+
+                while True:
+                    self.stdscr.clear()
+                    self.stdscr.addstr(1,2,f"--- List of Quests (Page {page + 1}/{total_pages}) ---")
+
+                    y = 3
+                    for i in range(page * page_size,min((page + 1) * page_size,len(lines))):
+                        if y < curses.LINES - 2:
+                            self.stdscr.addstr(y,2,lines[i][:curses.COLS - 4])
+                            y += 1
+
+                    self.stdscr.addstr(curses.LINES - 1,2,"[←] Précédent  [→] Suivant  [Q] Quitter"[:curses.COLS - 4])
+                    self.stdscr.refresh()
+
+                    key = self.stdscr.getch()
+                    if key in [ord("q"),ord("Q")]:
+                        break
+                    elif key == curses.KEY_RIGHT and page < total_pages - 1:
+                        page += 1
+                    elif key == curses.KEY_LEFT and page > 0:
+                        page -= 1
+
+
 
             elif action == "Add Character" or action == "Add Monster" or action == "Add NPC":
                 self.stdscr.clear()
@@ -678,7 +725,7 @@ class MenuManager:
 
     def manage_quests(self,db):
         player_id = self.current_user[0]
-        quests = db.list_available_quests(player_id)
+        quests = db.list_quests()
 
         if not quests:
             self.popup_message("Aucune quête disponible ou toutes déjà validées.")

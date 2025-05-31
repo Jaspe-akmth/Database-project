@@ -9,10 +9,23 @@ def add_quest(db: Database, name, description, reward_gold, difficulty):
         """, (name, description, reward_gold, difficulty))
         db._connection.commit()
 
-def list_quests(db: Database):
+def list_quests(db):
     with db._connection.cursor() as cur:
-        cur.execute("SELECT id_quete, nom, description FROM Quete")
+        cur.execute("""
+            SELECT 
+                q.id_quete, q.nom, q.description, q.recompense_or,
+                q.recompense_xp, q.niveau_difficulte,
+                STRING_AGG(o.nom, ', ') AS objets
+            FROM Quete q
+            LEFT JOIN Quete_Objet qo ON q.id_quete = qo.id_quete
+            LEFT JOIN Objet o ON qo.id_objet = o.id_objet
+            GROUP BY q.id_quete
+            ORDER BY q.id_quete
+        """)
         return cur.fetchall()
+
+
+
 
 def update_quest(db: Database, quest_id, new_name):
     with db._connection.cursor() as cur:

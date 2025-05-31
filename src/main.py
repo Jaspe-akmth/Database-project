@@ -6,6 +6,8 @@ from database import Database
 from import_monsters import import_monsters_from_xml
 from import_characters import import_characters_from_json
 from import_players import import_players_from_csv
+from import_quests import import_quests_from_xml
+
 import curses
 import os
 
@@ -18,6 +20,9 @@ def main_menu(stdscr):
         # Import des objets si fichier CSV présent
         if os.path.exists("data/objets.csv"):
             db.import_objects_from_csv("data/objets.csv")
+
+        if os.path.exists("data/quetes.xml"):
+            import_quests_from_xml("data/quetes.xml")
 
         # Import automatique des monstres si table vide
         if os.path.exists("data/monstres.xml") and db.list_monstres() == []:
@@ -50,7 +55,7 @@ def main_menu(stdscr):
             elif choice == 4:
                 manager.manage_monsters(db)
             elif choice == 5:
-                manager.manage_generic(db, "NPC", add_pnj, list_pnjs, update_pnj, delete_pnj)
+                manager.manage_generic(db)
             elif choice == 6:
                 manager.manage_inventory(db)
             elif choice == 7:

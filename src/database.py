@@ -353,7 +353,9 @@ class Database:
                     cur.execute("""
                         INSERT INTO Objet (nom, type, puissance, defense, soin, effet, prix)
                         VALUES (%s, %s, %s, %s, %s, %s, %s)
-                    """, (nom, type_, puissance, defense, soin, effet, prix))
+                        ON CONFLICT (nom) DO NOTHING
+                    """,(nom,type_,puissance,defense,soin,effet,prix))
+
             self._connection.commit()
 
     def add_monstre(self, nom, attaque, defense, vie):
@@ -420,14 +422,23 @@ class Database:
             """, (top_n,))
             return cur.fetchall()
 
-    def list_available_quests(self,player_id):
+    def list_quests(self):
         with self._connection.cursor() as cur:
             cur.execute("""
-                SELECT q.id_quete, q.nom, q.description, q.recompense_or
+                SELECT 
+                    q.id_quete, 
+                    q.nom, 
+                    q.description, 
+                    q.recompense_or, 
+                    q.recompense_xp, 
+                    q.niveau_difficulte,
+                    STRING_AGG(o.nom, ', ') AS objets
                 FROM Quete q
-                LEFT JOIN Quete_Validation v ON q.id_quete = v.id_quete AND v.id_joueur = %s
-                WHERE v.valide IS NULL OR v.valide = FALSE
-            """,(player_id,))
+                LEFT JOIN Quete_Objet qo ON q.id_quete = qo.id_quete
+                LEFT JOIN Objet o ON qo.id_objet = o.id_objet
+                GROUP BY q.id_quete
+                ORDER BY q.id_quete
+            """)
             return cur.fetchall()
 
     def validate_quest(self,player_id,quest_id):

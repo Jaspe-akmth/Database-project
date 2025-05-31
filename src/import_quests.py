@@ -1,55 +1,55 @@
-from database import Database
-from système_de_quêtes import create_quest, add_item_reward_to_quest
-import xml.etree.ElementTree as ET
-
 def import_quests_from_xml(xml_path):
+    import xml.etree.ElementTree as ET
+    from database import Database
+
     tree = ET.parse(xml_path)
     root = tree.getroot()
 
     with Database() as db:
-        for quete in root.findall("quête"):
-            try:
-                name = quete.find("Nom").text.strip()
-                desc = quete.find("Descripion").text.strip()  # ⚠️ volontairement laissé tel quel
-                difficulty = int(quete.find("Difficulté").text.strip())
-                xp = int(quete.find("Expérience").text.strip())
+        with db._connection.cursor() as cur:
+            for quest in root.findall('quête'):
+                nom = quest.find('Nom').text.strip()
+                description = quest.find('Descripion').text.strip()
+                niveau = int(quest.find('Difficulté').text.strip())
+                xp = int(quest.find('Expérience').text.strip())
+                recompense = quest.find('Récompenses')
 
-                gold = 0
-                item_name = None
+                or_amount = 0
+                if recompense is not None and recompense.find('Or') is not None:
+                    or_amount = int(recompense.find('Or').text.strip())
 
-                recompenses_elem = quete.find("Récompenses")
-                if recompenses_elem is not None:
-                    for child in recompenses_elem:
-                        if child.tag == "Or":
-                            gold = int(child.text.strip())
-                        elif child.tag == "Objets":
-                            item_name = child.text.strip()
+                # Vérifie si la quête existe déjà
+                cur.execute("SELECT id_quete FROM Quete WHERE nom = %s", (nom,))
+                if cur.fetchone():
+                    continue
 
-                # Créer la quête
-                quest_id = create_quest(
-                    db,
-                    name=name,
-                    description=desc,
-                    difficulty=difficulty,
-                    gold_reward=gold,
-                    xp_reward=xp
-                )
+                # Insère la quête
+                cur.execute("""
+                    INSERT INTO Quete (nom, description, recompense_or, niveau_difficulte, recompense_xp)
+                    VALUES (%s, %s, %s, %s, %s)
+                    RETURNING id_quete
+                """, (nom, description, or_amount, niveau, xp))
+                id_quete = cur.fetchone()[0]
 
-                # Ajouter la récompense objet si elle existe
-                if quest_id and item_name:
-                    with db._connection.cursor() as cur:
-                        cur.execute("SELECT id_objet FROM Objet WHERE nom = %s", (item_name,))
-                        row = cur.fetchone()
-                        if row:
-                            item_id = row[0]
-                            add_item_reward_to_quest(db, quest_id, item_id)
-                        else:
-                            print(f"[⚠️] Objet '{item_name}' introuvable.")
+                # Lier un objet existant si trouvé
+                if recompense is not None and recompense.find('Objets') is not None:
+                    objet_nom = recompense.find('Objets').text.strip()
 
-            except Exception as e:
-                print(f"[❌] Erreur lors de l'import d'une quête : {e}")
-                continue
+                    cur.execute("SELECT id_objet FROM Objet WHERE nom = %s", (objet_nom,))
+                    result = cur.fetchone()
+                    if result:
+                        id_objet = result[0]
+                        cur.execute("""
+                            INSERT INTO Quete_Objet (id_quete, id_objet)
+                            VALUES (%s, %s)
+                        """, (id_quete, id_objet))
+                    else:
+                        print(f"[!] Objet non trouvé: {objet_nom} (non lié à la quête '{nom}')")
 
-if __name__ == "__main__":
-    import_quests_from_xml("../data/quetes.xml")
+        db._connection.commit()
+
+
+
+
+
 
