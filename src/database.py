@@ -113,7 +113,8 @@ class Database:
                 CREATE TABLE IF NOT EXISTS Quete (
                     id_quete SERIAL PRIMARY KEY,
                     nom TEXT NOT NULL,
-                    niveau INTEGER,
+                    description TEXT,
+                    niveau_difficulte INTEGER,
                     recompense_or INTEGER
                 )
             """)
@@ -127,6 +128,23 @@ class Database:
                     FOREIGN KEY (id_objet) REFERENCES Objet(id_objet)
                )
             """)
+
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS Quete_Validation (
+                    id_quete INTEGER,
+                    id_joueur INTEGER,
+                    valide BOOLEAN DEFAULT FALSE,
+                    date_validation TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (id_quete, id_joueur),
+                    FOREIGN KEY (id_quete) REFERENCES Quete(id_quete),
+                    FOREIGN KEY (id_joueur) REFERENCES Joueur(id)
+                )
+                
+            """)
+
+
+
+
 
             self._connection.commit()
 
@@ -401,3 +419,40 @@ class Database:
                 LIMIT %s;
             """, (top_n,))
             return cur.fetchall()
+
+    def list_available_quests(self,player_id):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+                SELECT q.id_quete, q.nom, q.description, q.recompense_or
+                FROM Quete q
+                LEFT JOIN Quete_Validation v ON q.id_quete = v.id_quete AND v.id_joueur = %s
+                WHERE v.valide IS NULL OR v.valide = FALSE
+            """,(player_id,))
+            return cur.fetchall()
+
+    def validate_quest(self,player_id,quest_id):
+        with self._connection.cursor() as cur:
+            # Récompense
+            cur.execute("""
+                SELECT recompense_or FROM Quete WHERE id_quete = %s
+            """,(quest_id,))
+            result = cur.fetchone()
+            if not result:
+                return False
+            gold = result[0]
+
+            # Mettre à jour argent
+            cur.execute("""
+                UPDATE Joueur SET money = money + %s WHERE id = %s
+            """,(gold,player_id))
+
+            # Marquer comme validée
+            cur.execute("""
+                INSERT INTO Quete_Validation (id_quete, id_joueur, valide)
+                VALUES (%s, %s, TRUE)
+                ON CONFLICT (id_quete, id_joueur) DO UPDATE SET valide = TRUE, date_validation = CURRENT_TIMESTAMP
+            """,(quest_id,player_id))
+
+            self._connection.commit()
+            return True
+

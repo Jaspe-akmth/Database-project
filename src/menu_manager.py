@@ -269,6 +269,9 @@ class MenuManager:
                         page += 1
                     elif key == curses.KEY_LEFT and page > 0:
                         page -= 1
+            elif entity_name == "Quest" and action == "Manage Quests":
+                self.manage_quests(db)
+
 
             elif action == "List Players" or action == "List Characters" or action == "List Quests" or action == "List Monsters" or action == "List NPCs":
                 self.stdscr.clear()
@@ -295,20 +298,29 @@ class MenuManager:
                 self.stdscr.addstr(4, 2, f"{entity_name} '{name}' added successfully!")
                 self.stdscr.refresh()
                 self.stdscr.getch()
-            
+
             elif action == "Add Quest":
                 self.stdscr.clear()
-                self.stdscr.addstr(2, 2, f"{entity_name} Name: ")
+                self.stdscr.addstr(2,2,f"{entity_name} Name: ")
                 curses.echo()
-                name = self.stdscr.getstr(2, 15, 20).decode()
-                self.stdscr.addstr(3, 2, "Description: ")
-                desc = self.stdscr.getstr(3, 15, 120).decode()
-                self.stdscr.addstr(4, 2, "Level: ")
-                level = int(self.stdscr.getstr(4, 15, 20).decode())
-                add_func(db, name, desc, level)
-                self.stdscr.addstr(6, 2, f"{entity_name} '{name}' added successfully!")
+                name = self.stdscr.getstr(2,15,30).decode()
+
+                self.stdscr.addstr(3,2,"Description: ")
+                desc = self.stdscr.getstr(3,15,80).decode()
+
+                self.stdscr.addstr(4,2,"Level: ")
+                level = int(self.stdscr.getstr(4,15,5).decode())
+
+                self.stdscr.addstr(5,2,"Difficulty: ")
+                difficulty = int(self.stdscr.getstr(5,15,5).decode())
+
+                curses.noecho()
+
+                add_func(db,name,desc,level,difficulty)  # ✅ fix ici
+                self.stdscr.addstr(7,2,f"{entity_name} '{name}' added successfully!")
                 self.stdscr.refresh()
                 self.stdscr.getch()
+
 
             elif "Update" in action:
                 self.stdscr.clear()
@@ -663,6 +675,25 @@ class MenuManager:
                 except:
                     curses.noecho()
                     self.popup_message("Entrée invalide.")
+
+    def manage_quests(self,db):
+        player_id = self.current_user[0]
+        quests = db.list_available_quests(player_id)
+
+        if not quests:
+            self.popup_message("Aucune quête disponible ou toutes déjà validées.")
+            return
+
+        options = [f"{q[0]} - {q[1]} : {q[2]} ({q[3]} or)" for q in quests]
+        choice = self.navigate(options + ["Retour"])
+
+        if choice is not None and choice < len(quests):
+            quest_id = quests[choice][0]
+            success = db.validate_quest(player_id,quest_id)
+            if success:
+                self.popup_message("Quête validée ! Récompense attribuée.")
+            else:
+                self.popup_message("Erreur lors de la validation.")
 
     def list_all_characters(self,db):
         characters = db.get_all_characters_from_database()
