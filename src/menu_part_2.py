@@ -1,10 +1,3 @@
-from account import *
-from character import *
-from pnj import *
-from quests import *
-from database import *
-
-
 
 import curses
 import textwrap
@@ -56,7 +49,7 @@ def manage_generic(self, db, entity_name, add_func, list_func, update_func, dele
         elif action == "See Personal Quests":
             self.show_personal_quests(db)
 
-        elif action == "Valider une quête (ID/Nom)":
+        elif action == "Confirm quest":
             self.validate_quest_by_input(db)
 
 
@@ -66,10 +59,10 @@ def manage_generic(self, db, entity_name, add_func, list_func, update_func, dele
         elif action == "List Quests":
             quests = list_func(db)
             if not quests:
-                self.popup_message("Aucune quête trouvée.")
+                self.popup_message("No quests found")
                 return
 
-            nav_line = "[←] Précédent  [→] Suivant  [Q] Quitter"
+            nav_line = "[←] Back  [→] Next  [Q] Exit"
             footer_y = curses.LINES - 2
             footer_x = max(2,(curses.COLS - len(nav_line)) // 2)
             max_width = curses.COLS - 6
@@ -92,7 +85,7 @@ def manage_generic(self, db, entity_name, add_func, list_func, update_func, dele
                     # Cleanup
                     nom = re.sub(r"\[\d+\]$","",nom).strip()
                     desc = " ".join(desc.split())
-                    objets_str = objets if objets else "Aucun"
+                    objets_str = objets if objets else "None"
 
                     # Check if enough space for full quest block (~5 lines)
                     # We'll count lines needed:
@@ -115,7 +108,7 @@ def manage_generic(self, db, entity_name, add_func, list_func, update_func, dele
                         y += 1
 
                     # Print reward
-                    reward_line = f"Récompense: {or_} or | {xp} XP | Objets: {objets_str}"
+                    reward_line = f"Reward: {or_} or | {xp} XP | Objects: {objets_str}"
                     self.stdscr.addstr(y,4,reward_line[:max_width])
                     y += 2  # blank line after quest
 
@@ -191,11 +184,11 @@ def manage_generic(self, db, entity_name, add_func, list_func, update_func, dele
             result = db.object_type_most_frequent_level5()
             self.stdscr.clear()
             if result:
-                self.stdscr.addstr(2, 2, f"Type d'objet le plus fréquent en récompense de quêtes de niveau 5 :")
+                self.stdscr.addstr(2, 2, f"Most common reward for quests level 5:")
                 self.stdscr.addstr(3, 4, f"{result[0].capitalize()} ({result[1]} fois)")
             else:
-                self.stdscr.addstr(2, 2, "Aucun résultat trouvé.")
-            self.stdscr.addstr(5, 2, "Appuyez sur une touche pour revenir...")
+                self.stdscr.addstr(2, 2, "No results")
+            self.stdscr.addstr(5, 2, "press any button to go back...")
             self.stdscr.refresh()
             self.stdscr.getch()
 

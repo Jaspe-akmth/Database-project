@@ -16,7 +16,7 @@ def manage_quests(self,db):
     quests = db.list_quests()
 
     if not quests:
-        self.popup_message("Aucune quête disponible ou toutes déjà validées.")
+        self.popup_message("No quests available")
         return
 
     options = [f"{q[0]} - {q[1]} : {q[2]} ({q[3]} or)" for q in quests]
@@ -26,32 +26,32 @@ def manage_quests(self,db):
         quest_id = quests[choice][0]
         success = db.validate_quest(player_id,quest_id)
         if success:
-            self.popup_message("Quête validée ! Récompense attribuée.")
+            self.popup_message("Quest confirmed!")
         else:
-            self.popup_message("Erreur lors de la validation.")
+            self.popup_message("Error")
 
 def list_all_characters(self,db):
     characters = db.get_all_characters_from_database()
 
     # Largeurs de colonnes (ajuste si besoin)
     widths = {
-        "Nom":20,
-        "Classe":15,
-        "Vie":6,
+        "Name":20,
+        "Class":15,
+        "Life":6,
         "Mana":6,
         "Force":7,
         "Int":5,
         "Agi":5,
-        "Utilisateur":20
+        "User":20
     }
 
     # En-tête formatée
-    header = f"{'Nom':<{widths['Nom']}} {'Classe':<{widths['Classe']}} {'Vie':<{widths['Vie']}} {'Mana':<{widths['Mana']}} {'Force':<{widths['Force']}} {'Int':<{widths['Int']}} {'Agi':<{widths['Agi']}} {'Utilisateur':<{widths['Utilisateur']}}"
+    header = f"{'Name':<{widths['Name']}} {'Class':<{widths['Class']}} {'Life':<{widths['Life']}} {'Mana':<{widths['Mana']}} {'Force':<{widths['Force']}} {'Int':<{widths['Int']}} {'Agi':<{widths['Agi']}} {'User':<{widths['User']}}"
 
     # Formater les lignes
     lines = []
     for c in characters:
-        line = f"{c[0]:<{widths['Nom']}} {c[1]:<{widths['Classe']}} {c[2]:<{widths['Vie']}} {c[3]:<{widths['Mana']}} {c[4]:<{widths['Force']}} {c[5]:<{widths['Int']}} {c[6]:<{widths['Agi']}} {c[7]:<{widths['Utilisateur']}}"
+        line = f"{c[0]:<{widths['Name']}} {c[1]:<{widths['Class']}} {c[2]:<{widths['Life']}} {c[3]:<{widths['Mana']}} {c[4]:<{widths['Force']}} {c[5]:<{widths['Int']}} {c[6]:<{widths['Agi']}} {c[7]:<{widths['User']}}"
         lines.append(line)
 
     # On réserve 5 lignes pour titre + header + instructions
@@ -74,7 +74,7 @@ def list_all_characters(self,db):
                 break
 
         # Ligne d'instruction collée en bas
-        self.stdscr.addstr(curses.LINES - 1,2,"↑↓ pour naviguer, Entrée pour revenir"[:curses.COLS - 4])
+        self.stdscr.addstr(curses.LINES - 1,2,"↑↓ to navigate, press enter to quit"[:curses.COLS - 4])
         self.stdscr.refresh()
 
         key = self.stdscr.getch()
@@ -120,7 +120,7 @@ def list_all_players(self,db):
                 self.stdscr.addstr(y,2,lines[i][:curses.COLS - 4])
                 y += 1
 
-        self.stdscr.addstr(curses.LINES - 1,2,"↑↓ pour naviguer, Entrée pour revenir"[:curses.COLS - 4])
+        self.stdscr.addstr(curses.LINES - 1,2,"↑↓ to navigate, press enter to quit"[:curses.COLS - 4])
         self.stdscr.refresh()
 
         key = self.stdscr.getch()
@@ -167,7 +167,7 @@ def list_top_players(self,db,n):
                 self.stdscr.addstr(y,2,lines[i][:curses.COLS - 4])
                 y += 1
 
-        self.stdscr.addstr(curses.LINES - 1,2,"↑↓ pour naviguer, Entrée pour revenir"[:curses.COLS - 4])
+        self.stdscr.addstr(curses.LINES - 1,2,"↑↓ to navigate, press enter to quit"[:curses.COLS - 4])
         self.stdscr.refresh()
 
         key = self.stdscr.getch()
@@ -187,9 +187,7 @@ def show_gold_per_hp_ranking(self, db):
 
 
 def show_personal_quests(self,db):
-    """
-    Affiche les quêtes validées par le joueur connecté.
-    """
+
     player_id = self.current_user[0]
 
     with db._connection.cursor() as cur:
@@ -207,7 +205,7 @@ def show_personal_quests(self,db):
         rows = cur.fetchall()
 
     if not rows:
-        self.popup_message("Aucune quête validée.")
+        self.popup_message("No quests")
         return
 
     max_width = curses.COLS - 6
@@ -218,7 +216,7 @@ def show_personal_quests(self,db):
 
         nom = re.sub(r"\[\d+\]$","",nom).strip()
         desc = " ".join(desc.split())
-        objets_str = objets if objets else "Aucun"
+        objets_str = objets if objets else "None"
 
         lines.append(f"[{quest_id}] {nom} (Niv. {niveau})")
 
@@ -227,14 +225,14 @@ def show_personal_quests(self,db):
             prefix = "→ " if i == 0 else "  "
             lines.append(f"{prefix}{line}")
 
-        lines.append(f"Récompenses : {gold} or, {xp} XP, Objets: {objets_str}")
+        lines.append(f"Rewards : {gold} gold, {xp} XP, Objects: {objets_str}")
         lines.append("")
 
-    self.display_list("Vos quêtes validées",lines)
+    self.display_list("Your confirmed quests",lines)
 
 def validate_quest_by_input(self,db):
     self.stdscr.clear()
-    prompt = "Entrez l'ID ou le nom de la quête à valider : "
+    prompt = "Enter the name or Id of quest : "
     self.stdscr.addstr(2,2,prompt)
     self.stdscr.clrtoeol()
     curses.echo()
@@ -257,11 +255,11 @@ def validate_quest_by_input(self,db):
     if quest_id:
         success = db.validate_quest(self.current_user[0],quest_id)
         if success:
-            self.popup_message("✅  Quête validée avec succès !")
+            self.popup_message("✅  Quest confirmed!")
         else:
-            self.popup_message("❌ Erreur lors de la validation.")
+            self.popup_message("❌ Error.")
     else:
-        self.popup_message("❌ Quête introuvable.")
+        self.popup_message("❌ Quest not found.")
 
 def list_pnjs(self,db):
     pnjs = []
@@ -270,7 +268,7 @@ def list_pnjs(self,db):
         pnjs = cur.fetchall()
 
     if not pnjs:
-        self.popup_message("Aucun PNJ trouvé.")
+        self.popup_message("No npc found.")
         return
 
     lines = [f"{p[0]} - {p[1]}" for p in pnjs]
@@ -292,7 +290,7 @@ def list_pnjs(self,db):
             else:
                 break
 
-        self.stdscr.addstr(curses.LINES - 1,2,"↑↓ pour naviguer, Entrée pour revenir"[:curses.COLS - 4])
+        self.stdscr.addstr(curses.LINES - 1,2,"↑↓ to navigate, press enter to go back"[:curses.COLS - 4])
         self.stdscr.refresh()
 
         key = self.stdscr.getch()
@@ -305,7 +303,7 @@ def list_pnjs(self,db):
 
 def show_pnj_details(self,db):
     self.stdscr.clear()
-    prompt = "Entrez l'ID ou le nom du PNJ : "
+    prompt = "Enter the if or name of quest "
     self.stdscr.addstr(2,2,prompt[:curses.COLS - 4])
     self.stdscr.clrtoeol()
     curses.echo()
@@ -320,7 +318,7 @@ def show_pnj_details(self,db):
         pnj = cur.fetchone()
 
         if not pnj:
-            self.popup_message("PNJ introuvable.")
+            self.popup_message("No npc found")
             return
 
         pnj_id,nom,dialogue = pnj
@@ -347,14 +345,14 @@ def show_pnj_details(self,db):
     y = 2
 
     if y < max_height:
-        self.stdscr.addstr(y,2,f"Nom      : {nom}"[:max_width])
+        self.stdscr.addstr(y,2,f"Name      : {nom}"[:max_width])
         y += 1
     if y < max_height:
-        self.stdscr.addstr(y,2,f"Dialogue : {dialogue}"[:max_width])
+        self.stdscr.addstr(y,2,f"Dialog : {dialogue}"[:max_width])
         y += 2
 
     if y < max_height:
-        self.stdscr.addstr(y,2,"🎯 Quêtes associées :"[:max_width])
+        self.stdscr.addstr(y,2,"🎯 Associated quests :"[:max_width])
         y += 1
     if quetes:
         for q in quetes:
@@ -363,12 +361,12 @@ def show_pnj_details(self,db):
                 y += 1
     else:
         if y < max_height:
-            self.stdscr.addstr(y,4,"Aucune quête."[:max_width])
+            self.stdscr.addstr(y,4,"No quest."[:max_width])
             y += 1
 
     if y < max_height:
         y += 1
-        self.stdscr.addstr(y,2,"🎒 Inventaire :"[:max_width])
+        self.stdscr.addstr(y,2,"🎒 Inventory :"[:max_width])
         y += 1
     if inventaire:
         for item,qty in inventaire:
@@ -380,11 +378,11 @@ def show_pnj_details(self,db):
                 y += 1
     else:
         if y < max_height:
-            self.stdscr.addstr(y,4,"Aucun objet."[:max_width])
+            self.stdscr.addstr(y,4,"No object."[:max_width])
             y += 1
 
     if y + 2 < max_height:
-        self.stdscr.addstr(y + 2,2,"Appuyez sur une touche pour revenir..."[:max_width])
+        self.stdscr.addstr(y + 2,2,"Press anywhere to go back..."[:max_width])
 
     self.stdscr.refresh()
     self.stdscr.getch()

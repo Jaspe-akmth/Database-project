@@ -1,12 +1,7 @@
 from account import *
 from character import *
-from pnj import *
-from quests import *
-from database import *
-
 import curses
-import textwrap
-import re
+
 
 
 
