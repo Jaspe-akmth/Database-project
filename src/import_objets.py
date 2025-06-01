@@ -29,7 +29,7 @@ def import_objets_from_csv(db, csv_path="data/objets.csv"):
                     """, (nom, type_objet, effet, prix))
                     count += 1
                 except Exception as e:
-                    print(f"Erreur lors de l'insertion de {nom} : {e}")
+                    pass
 
             db._connection.commit()
 

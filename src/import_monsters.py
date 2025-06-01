@@ -1,7 +1,7 @@
 import xml.etree.ElementTree as ET
 from database import Database
 
-def import_monsters_from_xml(xml_path):
+def import_monsters_from_xml(db, xml_path):
     tree = ET.parse(xml_path)
     root = tree.getroot()
 

@@ -22,24 +22,37 @@ def main_menu(stdscr):
     with Database() as db:
         db.initialize_db()
 
-        if os.path.exists("data/pnjs.json"):
-            import_pnjs_from_json(db, "data/pnjs.json")
-
-
         if os.path.exists("data/objets.csv"):
             import_objets_from_csv(db,"data/objets.csv")
 
-        if os.path.exists("data/quetes.xml"):
-            import_quests_from_xml("data/quetes.xml")
 
-        if os.path.exists("data/monstres.xml") :
-            import_monsters_from_xml("data/monstres.xml")
 
-        if os.path.exists("data/personnages.json"):
-            import_characters_from_json("data/personnages.json")
+        if os.path.exists("data/pnjs.json"):
+            import_pnjs_from_json(db, "data/pnjs.json")
+
+        if os.path.exists("data/monstres.xml"):
+            import_monsters_from_xml(db,"data/monstres.xml")
 
         if os.path.exists("data/joueurs.csv"):
-            import_players_from_csv("data/joueurs.csv")
+            import_players_from_csv(db,"data/joueurs.csv")
+
+        if os.path.exists("data/personnages.json"):
+            import_characters_from_json(db, "data/personnages.json")
+
+        if os.path.exists("data/quetes.xml"):
+            import_quests_from_xml(db, "data/quetes.xml")
+
+
+
+
+
+
+
+
+
+
+
+
 
         # === LOGIN WINDOW ===
         while True:

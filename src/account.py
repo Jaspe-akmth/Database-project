@@ -9,17 +9,23 @@ def add_player(db: Database, username, password, level=1, xp=0, money=100):
     """
     with db._connection.cursor() as cur:
         try:
+            # Récupérer le prochain ID disponible
+            cur.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM Joueur")
+            next_id = cur.fetchone()[0]
+
+            # Insérer le joueur avec l'ID généré
             cur.execute("""
-            INSERT INTO Joueur (username, password, level, xp, money)
-            VALUES (%s, %s, %s, %s, %s)
-            RETURNING id
-            """, (username, password, level, xp, money))
+            INSERT INTO Joueur (id, username, password, level, xp, money)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            """, (next_id, username, password, level, xp, money))
+
             db._connection.commit()
-            new_id = cur.fetchone()[0]
-            return new_id
+            return next_id
+
         except psycopg.errors.UniqueViolation:
             db._connection.rollback()  # ⬅️ indispensable pour débloquer la session
             return None
+
 
 
 def get_player_details(db: Database, username):

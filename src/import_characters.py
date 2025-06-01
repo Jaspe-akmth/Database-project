@@ -1,7 +1,7 @@
 import json
 from database import Database
 
-def import_characters_from_json(json_path):
+def import_characters_from_json(db, json_path):
     with open(json_path, "r", encoding="utf-8") as f:
         data = json.load(f)
 

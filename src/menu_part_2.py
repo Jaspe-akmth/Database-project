@@ -188,7 +188,7 @@ def manage_generic(self, db, entity_name, add_func, list_func, update_func, dele
                 self.stdscr.addstr(3, 4, f"{result[0].capitalize()} ({result[1]} fois)")
             else:
                 self.stdscr.addstr(2, 2, "No results")
-            self.stdscr.addstr(5, 2, "press any button to go back...")
+            self.stdscr.addstr(5, 2, "...")
             self.stdscr.refresh()
             self.stdscr.getch()
 

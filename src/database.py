@@ -84,14 +84,15 @@ class Database:
                 )
             """)
 
-            # Table Monstre
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS Monstre (
                     id_monstre SERIAL PRIMARY KEY,
                     nom TEXT NOT NULL,
                     attaque INTEGER,
                     defense INTEGER,
-                    vie INTEGER
+                    vie INTEGER,
+                    butin_or INTEGER DEFAULT 0,
+                    probabilite_or FLOAT CHECK (probabilite_or BETWEEN 0 AND 1) DEFAULT 0.0
                 )
             """)
 
@@ -114,7 +115,8 @@ class Database:
                     nom TEXT NOT NULL,
                     description TEXT,
                     niveau_difficulte INTEGER,
-                    recompense_or INTEGER
+                    recompense_or INTEGER,
+                    recompense_xp INTEGER
                 )
             """)
 

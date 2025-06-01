@@ -2,7 +2,7 @@ import csv
 from database import Database
 
 
-def import_players_from_csv(csv_path):
+def import_players_from_csv(db, csv_path):
     batch = []
 
     with open(csv_path,newline='',encoding='utf-8') as csvfile:
