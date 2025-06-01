@@ -32,9 +32,16 @@ def import_characters_from_json(json_path):
 
     with Database() as db:
         with db._connection.cursor() as cur:
+            # 🔥 Vider la table avant l'import
+            cur.execute("DELETE FROM Personnage")
+            db._connection.commit()
+
+            # 🛠️ Insérer les personnages
             cur.executemany("""
                 INSERT INTO Personnage (nom, classe, vie, mana, force, intelligence, agilite, utilisateur)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
             """, batch)
+
             db._connection.commit()
+
 

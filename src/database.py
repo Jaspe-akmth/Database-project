@@ -31,7 +31,7 @@ class Database:
             # Create the new Joueur table
             cur.execute("""
                        CREATE TABLE IF NOT EXISTS Joueur (
-                            id SERIAL PRIMARY KEY,
+                            id INTEGER PRIMARY KEY,
                             username text NOT NULL UNIQUE,
                             password text NOT NULL,
                             level integer DEFAULT 1,

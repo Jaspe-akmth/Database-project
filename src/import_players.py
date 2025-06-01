@@ -31,10 +31,9 @@ def import_players_from_csv(csv_path):
                 ON CONFLICT (username) DO NOTHING
             """,batch)
 
-            # 🔁 Met à jour la séquence pour que les prochains ID soient corrects
-            # cur.execute("""
-            #     SELECT setval('joueur_id_seq', (SELECT MAX(id) FROM Joueur) + 1, false)
-            # """)
+            cur.execute("""
+                 SELECT setval('joueur_id_seq', (SELECT MAX(id) FROM Joueur) + 1, false)
+            """)
 
             db._connection.commit()
 
