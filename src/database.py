@@ -558,3 +558,26 @@ class Database:
 
 
 
+    
+    def top_players(self, n):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+            SELECT id, username, money FROM Joueur ORDER BY money DESC LIMIT %s
+            """, (n,))
+            return cur.fetchall()
+    
+    def player_with_most_chars_with_same_class(self):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+            SELECT cc.id, cc.username, MAX(cc.count) as max
+            FROM (
+                SELECT j.id, j.username, COUNT(p.*) as count
+                FROM Joueur j, Personnage p
+                WHERE p.utilisateur = j.username
+                GROUP BY p.classe, j.id, j.username
+            ) cc
+            GROUP BY cc.id, cc.username
+            ORDER BY max DESC
+            LIMIT 1
+            """)
+            return cur.fetchone()
