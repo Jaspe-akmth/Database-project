@@ -14,17 +14,7 @@ def add_character(db: Database, name, classe, vie, mana, force, intelligence, ag
         db._connection.commit()
         return cur.fetchone()[0]
 
-def get_character_info(db: Database, username):
-    """
-    Retrieves full details of characters by username.
-    """
-    with db._connection.cursor() as cur:
-        cur.execute("""
-        SELECT id, nom, classe, vie, mana, force, intelligence, agilite 
-        FROM Personnage
-        WHERE utilisateur = %s
-        """, (username,))
-        return cur.fetchall()
+
 
 def update_character(db: Database, character_id, vie=None, mana=None, force=None, intelligence=None, agilite=None):
     """
