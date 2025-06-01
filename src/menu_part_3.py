@@ -22,7 +22,9 @@ def manage_players(self,db):
             "Update Player",  # 1
             "Delete Player",  # 2
             "List All Players",  # 3
-            "Back"  # 4
+            "List Top 10 Players", # 4
+            "Show player with most chars of the same class", # 5
+            "Back"  # 6
         ])
 
         if choice == 0:  # List Your Players (current logged user)
@@ -85,7 +87,26 @@ def manage_players(self,db):
         elif choice == 3:  # List All Players (admin-style)
             self.list_all_players(db)
 
-        elif choice == 4:  # Back
+        elif choice == 4:
+            self.list_top_players(db, 10)
+
+        elif choice == 5:
+            self.stdscr.clear()
+            username = db.player_with_most_chars_with_same_class()[1]
+            info = get_player_details(db,username)
+            if info:
+                self.stdscr.addstr(4,2,"=== Player Information ===")
+                self.stdscr.addstr(5,2,f"ID       : {info[0]}")
+                self.stdscr.addstr(6,2,f"Username : {info[1]}")
+                self.stdscr.addstr(7,2,f"Level    : {info[2]}")
+                self.stdscr.addstr(8,2,f"XP       : {info[3]}")
+                self.stdscr.addstr(9,2,f"Money    : {info[4]}")
+            else:
+                self.stdscr.addstr(4,2,"Player not found.")
+            self.stdscr.refresh()
+            self.stdscr.getch()
+
+        elif choice == 6:  # Back
             break
 
 # menu_manager.py

@@ -132,6 +132,57 @@ def list_all_players(self,db):
             break
 
 
+def list_top_players(self,db,n):
+    players = db.top_players(n)
+
+    widths = {
+        "ID":4,
+        "Username":20,
+        "Level":6,
+        "XP":10,
+        "Money":8,
+        "Slots":6
+    }
+
+    header = f"{'ID':<{widths['ID']}} {'Username':<{widths['Username']}} {'Level':<{widths['Level']}} {'XP':<{widths['XP']}} {'Money':<{widths['Money']}} {'Slots':<{widths['Slots']}}"
+
+    lines = [
+        f"{p[0]:<{widths['ID']}} {p[1]:<{widths['Username']}} {p[2]:<{widths['Level']}} {p[3]:<{widths['XP']}} {p[4]:<{widths['Money']}} {p[5]:<{widths['Slots']}}"
+        for p in players
+    ]
+
+    page_size = curses.LINES - 5
+    page = 0
+    total_pages = max(1,(len(lines) + page_size - 1) // page_size)
+
+    while True:
+        self.stdscr.clear()
+        self.stdscr.addstr(1,2,f"--- All Players (Page {page + 1}/{total_pages}) ---")
+        self.stdscr.addstr(2,2,header[:curses.COLS - 4])
+        self.stdscr.addstr(3,2,"-" * min(len(header),curses.COLS - 4))
+
+        y = 4
+        for i in range(page * page_size,min((page + 1) * page_size,len(lines))):
+            if y < curses.LINES - 1:
+                self.stdscr.addstr(y,2,lines[i][:curses.COLS - 4])
+                y += 1
+
+        self.stdscr.addstr(curses.LINES - 1,2,"↑↓ pour naviguer, Entrée pour revenir"[:curses.COLS - 4])
+        self.stdscr.refresh()
+
+        key = self.stdscr.getch()
+        if key == curses.KEY_DOWN and page < total_pages - 1:
+            page += 1
+        elif key == curses.KEY_UP and page > 0:
+            page -= 1
+        elif key in [curses.KEY_ENTER,10,13]:
+            break
+
+
+def show_gold_per_hp_ranking(self, db):
+    resultats = db.monstres_avec_meilleures_recompenses_par_vie()
+
+
 
 
 

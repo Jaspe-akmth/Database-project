@@ -31,7 +31,7 @@ class Database:
             # Create the new Joueur table
             cur.execute("""
                        CREATE TABLE IF NOT EXISTS Joueur (
-                            id INTEGER PRIMARY KEY,
+                            id SERIAL PRIMARY KEY,
                             username text NOT NULL UNIQUE,
                             password text NOT NULL,
                             level integer DEFAULT 1,
@@ -39,7 +39,6 @@ class Database:
                             money integer DEFAULT 100,
                             inventory_slots integer DEFAULT 20
                             )
-
                        """)
 
             # Drop old tables if they exist
@@ -47,7 +46,7 @@ class Database:
             # Create the new Character table
             cur.execute("""
                         CREATE TABLE IF NOT EXISTS Personnage (
-                            id serial PRIMARY KEY,
+                            id SERIAL PRIMARY KEY,
                             nom text NOT NULL,
                             classe text NOT NULL,
                             vie integer DEFAULT 100,
@@ -382,7 +381,6 @@ class Database:
                     cur.execute("""
                         INSERT INTO Objet (nom, type, puissance, defense, soin, effet, prix)
                         VALUES (%s, %s, %s, %s, %s, %s, %s)
-                        ON CONFLICT (nom) DO NOTHING
                     """,(nom,type_,puissance,defense,soin,effet,prix))
 
             self._connection.commit()
@@ -554,6 +552,7 @@ class Database:
             """)
             return cur.fetchone()
 
+
     def monstres_avec_meilleures_recompenses_par_vie(self):
         with self._connection.cursor() as cur:
             cur.execute("""
@@ -600,3 +599,26 @@ class Database:
 
 
 
+
+    def top_players(self, n):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+            SELECT id, username, level, xp, money, inventory_slots FROM Joueur ORDER BY money DESC LIMIT %s
+            """, (n,))
+            return cur.fetchall()
+    
+    def player_with_most_chars_with_same_class(self):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+            SELECT cc.id, cc.username, MAX(cc.count) as max
+            FROM (
+                SELECT j.id, j.username, COUNT(p.*) as count
+                FROM Joueur j, Personnage p
+                WHERE p.utilisateur = j.username
+                GROUP BY p.classe, j.id, j.username
+            ) cc
+            GROUP BY cc.id, cc.username
+            ORDER BY max DESC
+            LIMIT 1
+            """)
+            return cur.fetchone()

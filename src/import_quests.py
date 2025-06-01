@@ -50,9 +50,9 @@ def import_quests_from_xml(xml_path):
                     continue
 
             # 🔧 Met à jour proprement la séquence
-            cur.execute("""
-                SELECT setval('quete_id_quete_seq', (SELECT MAX(id_quete) FROM Quete), false)
-            """)
+            # cur.execute("""
+            #     SELECT setval('quete_id_quete_seq', (SELECT MAX(id_quete) FROM Quete), false)
+            # """)
 
             db._connection.commit()
 
