@@ -406,14 +406,14 @@ class Database:
             """, (id_monstre, id_objet, quantite, probabilite))
             self._connection.commit()
 
-    def get_butins(self,monstre_id):
+    def get_butins(self,id_monstre):
         with self._connection.cursor() as cur:
             cur.execute("""
                 SELECT o.nom, b.quantite, b.probabilite
                 FROM Butin b
                 JOIN Objet o ON b.id_objet = o.id_objet
                 WHERE b.id_monstre = %s
-            """,(monstre_id,))
+            """,(id_monstre,))
             return cur.fetchall()
 
     def object_type_most_frequent_level5(self):
@@ -552,14 +552,14 @@ class Database:
             """)
             return cur.fetchone()
 
-
     def monstres_avec_meilleures_recompenses_par_vie(self):
         with self._connection.cursor() as cur:
             cur.execute("""
-                SELECT m.nom, COALESCE(SUM(b.or),0) AS total_or, m.vie, 
-                       ROUND(COALESCE(SUM(b.or),0) / NULLIF(m.vie,0),2) AS ratio
+                SELECT m.nom, COALESCE(SUM(o.prix * b.quantite),0) AS total_or, m.vie, 
+                       ROUND(COALESCE(SUM(o.prix * b.quantite),0) / NULLIF(m.vie,0),2) AS ratio
                 FROM Monstre m
                 LEFT JOIN Butin b ON m.id_monstre = b.id_monstre
+                LEFT JOIN Objet o ON b.id_objet = o.id_objet
                 GROUP BY m.nom, m.vie
                 ORDER BY ratio DESC
                 LIMIT 10;
