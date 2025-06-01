@@ -315,18 +315,15 @@ class Database:
                 """, (player_id, item_id, quantity, quantity))
             self._connection.commit()
 
-
-    def get_inventory(self, player_id):
+    def get_inventory(self,player_id):
         with self._connection.cursor() as cur:
             cur.execute("""
-                    SELECT o.nom, o.type, o.puissance, o.defense, o.effet, o.prix,
-                           i.quantite, i.equipe
-                    FROM Inventaire i
-                    JOIN Objet o ON i.id_objet = o.id_objet
-                    WHERE i.id_joueur = %s
-                """, (player_id,))
+                SELECT o.nom, o.type, o.effet, o.prix, i.quantite, i.equipe
+                FROM Inventaire i
+                JOIN Objet o ON i.id_objet = o.id_objet
+                WHERE i.id_joueur = %s
+            """,(player_id,))
             return cur.fetchall()
-
 
     def equip_item(self, player_id, item_id):
         with self._connection.cursor() as cur:

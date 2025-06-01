@@ -34,7 +34,6 @@ class MenuManager:
         "Manage Quests",
         "Manage Monsters",
         "Manage NPCs",
-        "Manage Inventory",
         "Advanced Queries",
         "Quit"
     ]

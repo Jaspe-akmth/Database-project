@@ -65,11 +65,8 @@ def main_menu(stdscr):
             elif choice == 5:
                 manager.manage_generic(db,"NPC",add_pnj,fetch_pnjs,update_pnj,delete_pnj)
             elif choice == 6:
-                manager.manage_inventory(db)
-
-            elif choice == 7:
                 manager.advanced_queries(db)
-            elif choice == 8:
+            elif choice == 7:
                 break
 
 

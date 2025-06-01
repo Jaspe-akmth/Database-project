@@ -32,20 +32,16 @@ def manage_inventory(self, db):
                 self.stdscr.addstr(y, 2, "=== Inventory ===")
                 y += 2
                 for item in inventory:
-                    nom, type_, puissance, defense, effet, prix, quantite, equipe = item
+                    nom,type_,effet,prix,quantite,equipe = item
                     desc = f"{nom} ({type_}) x{quantite}"
-                    if type_ == "arme":
-                        desc += f" | Puissance: {puissance}"
-                    elif type_ == "armure":
-                        desc += f" | Defense: {defense}"
-                    elif type_ == "potion":
-                        desc += f" | Soin: {effet}"
-                    elif type_ == "artefact":
-                        desc += f" | Effet: {effet}"
+                    if effet:
+                        desc += f" | {effet}"
+                    desc += f" | Prix: {prix}"
                     if equipe:
                         desc += " [ÉQUIPÉ]"
-                    self.stdscr.addstr(y, 2, desc)
+                    self.stdscr.addstr(y,2,desc)
                     y += 1
+
             self.stdscr.refresh()
             self.stdscr.getch()
 
