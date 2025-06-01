@@ -521,5 +521,40 @@ class Database:
             db._connection.commit()
             return cur.rowcount > 0  # True si une ligne a été supprimée
 
+    def quest_highest_difficulty(self):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+                SELECT nom, niveau_difficulte, recompense_or
+                FROM Quete
+                ORDER BY niveau_difficulte DESC, id_quete ASC
+                LIMIT 1;
+            """)
+            return cur.fetchone()
+
+    def quest_highest_gold(self):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+                SELECT nom, niveau_difficulte, recompense_or
+                FROM Quete
+                ORDER BY recompense_or DESC, id_quete ASC
+                LIMIT 1;
+            """)
+            return cur.fetchone()
+
+    def pnj_highest_inventory_value(self):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+                SELECT p.nom, COALESCE(SUM(o.prix * pi.quantite),0) AS total_or
+                FROM PNJ p
+                LEFT JOIN PNJ_Inventaire pi ON p.id_pnj = pi.id_pnj
+                LEFT JOIN Objet o ON pi.id_objet = o.id_objet
+                GROUP BY p.id_pnj, p.nom
+                ORDER BY total_or DESC
+                LIMIT 1;
+            """)
+            return cur.fetchone()
+
+
+
 
 

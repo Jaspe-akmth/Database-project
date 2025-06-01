@@ -33,7 +33,7 @@ class MenuManager:
         "Manage Monsters",
         "Manage NPCs",
         "Manage Inventory",
-        "Classement monstres",
+        "Advanced Queries",
         "Quit"
     ]
 
@@ -238,6 +238,38 @@ class MenuManager:
         self.stdscr.refresh()
         self.stdscr.getch()
 
+    def advanced_queries(self,db):
+        while True:
+            choice = self.navigate([
+                "Top Quest by Difficulty",
+                "Top Quest by Gold",
+                "Top PNJ by inventory value",
+                "Monsters ranking",  # Ajout propre
+                "Back"
+            ])
+
+            if choice == 0:
+                result = db.quest_highest_difficulty()
+                if result:
+                    self.popup_message(f"Highest Difficulty Quest: {result[0]} | Difficulty: {result[1]} | Gold: {result[2]}")
+                else:
+                    self.popup_message("No data found.")
+            elif choice == 1:
+                result = db.quest_highest_gold()
+                if result:
+                    self.popup_message(f"Highest Gold Quest: {result[0]} | Gold: {result[2]} | Difficulty: {result[1]}")
+                else:
+                    self.popup_message("No data found.")
+            elif choice == 2:
+                result = db.pnj_highest_inventory_value()
+                if result:
+                    self.popup_message(f"Top PNJ: {result[0]} with total value: {result[1]} gold")
+                else:
+                    self.popup_message("No data found.")
+            elif choice == 3:
+                self.show_gold_per_hp_ranking(db)
+            elif choice == 4:
+                break
 
 
 MenuManager.manage_players = manage_players

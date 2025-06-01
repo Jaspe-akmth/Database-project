@@ -64,10 +64,12 @@ def main_menu(stdscr):
                 manager.manage_generic(db,"NPC",add_pnj,fetch_pnjs,update_pnj,delete_pnj)
             elif choice == 6:
                 manager.manage_inventory(db)
+
             elif choice == 7:
-                manager.show_gold_per_hp_ranking(db)
+                manager.advanced_queries(db)
             elif choice == 8:
                 break
+
 
 if __name__ == "__main__":
     curses.wrapper(main_menu)
