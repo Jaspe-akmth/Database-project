@@ -408,14 +408,14 @@ class Database:
             """, (id_monstre, id_objet, quantite, probabilite))
             self._connection.commit()
 
-    def get_butins(self, id_monstre):
+    def get_butins(self,monstre_id):
         with self._connection.cursor() as cur:
             cur.execute("""
                 SELECT o.nom, b.quantite, b.probabilite
                 FROM Butin b
                 JOIN Objet o ON b.id_objet = o.id_objet
                 WHERE b.id_monstre = %s
-            """, (id_monstre,))
+            """,(monstre_id,))
             return cur.fetchall()
 
     def object_type_most_frequent_level5(self):
@@ -553,6 +553,48 @@ class Database:
                 LIMIT 1;
             """)
             return cur.fetchone()
+
+    def monstres_avec_meilleures_recompenses_par_vie(self):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+                SELECT m.nom, COALESCE(SUM(b.or),0) AS total_or, m.vie, 
+                       ROUND(COALESCE(SUM(b.or),0) / NULLIF(m.vie,0),2) AS ratio
+                FROM Monstre m
+                LEFT JOIN Butin b ON m.id_monstre = b.id_monstre
+                GROUP BY m.nom, m.vie
+                ORDER BY ratio DESC
+                LIMIT 10;
+            """)
+            return cur.fetchall()
+
+    def object_type_most_frequent_level5(self):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+                SELECT o.type, COUNT(*) AS total
+                FROM Quete q
+                JOIN Quete_Objet qo ON q.id_quete = qo.id_quete
+                JOIN Objet o ON qo.id_objet = o.id_objet
+                WHERE q.niveau_difficulte = 5
+                GROUP BY o.type
+                ORDER BY total DESC
+                LIMIT 1;
+            """)
+            return cur.fetchone()
+
+    def list_objects(self):
+        with self._connection.cursor() as cur:
+            cur.execute("""
+                SELECT id_objet, nom, type, effet, prix
+                FROM Objet
+            """)
+            return cur.fetchall()
+
+
+
+
+
+
+
 
 
 

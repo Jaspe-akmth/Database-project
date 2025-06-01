@@ -13,6 +13,7 @@ from import_characters import import_characters_from_json
 from import_players import import_players_from_csv
 from import_quests import import_quests_from_xml
 from import_pnjs import import_pnjs_from_json
+from import_objets import import_objets_from_csv
 
 from menu_part_1 import MenuManager
 
@@ -26,13 +27,14 @@ def main_menu(stdscr):
         if os.path.exists("data/pnjs.json"):
             import_pnjs_from_json(db, "data/pnjs.json")
 
+
         if os.path.exists("data/objets.csv"):
-            db.import_objects_from_csv("data/objets.csv")
+            import_objets_from_csv(db,"data/objets.csv")
 
         if os.path.exists("data/quetes.xml"):
             import_quests_from_xml("data/quetes.xml")
 
-        if os.path.exists("data/monstres.xml") and db.list_monstres() == []:
+        if os.path.exists("data/monstres.xml") :
             import_monsters_from_xml("data/monstres.xml")
 
         if os.path.exists("data/personnages.json"):
@@ -55,7 +57,7 @@ def main_menu(stdscr):
             elif choice == 1:
                 manager.manage_characters(db)
             elif choice == 2:
-                manager.manage_generic(db, "Object", add_object, list_objects, update_object, delete_object)
+                manager.manage_inventory(db)
             elif choice == 3:
                 manager.manage_generic(db, "Quest", add_quest, list_quests, update_quest, delete_quest)
             elif choice == 4:

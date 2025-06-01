@@ -7,7 +7,7 @@ from menu_part_2 import manage_generic
 
 from menu_part_3 import manage_players, manage_characters
 from menu_part_4 import manage_inventory, manage_monsters
-from menu_part_5 import list_all_players, list_all_characters, manage_quests, show_personal_quests, validate_quest_by_input, list_pnjs, show_pnj_details, show_gold_per_hp_ranking
+from menu_part_5 import list_all_players, list_all_characters, manage_quests, show_personal_quests, validate_quest_by_input, list_pnjs, show_pnj_details
 
 
 from account import *
@@ -60,6 +60,7 @@ class MenuManager:
         "Add Item to Inventory",
         "Equip Item",
         "Remove Item",
+        "List All Objects",
         "Back"
     ]
 
@@ -238,13 +239,45 @@ class MenuManager:
         self.stdscr.refresh()
         self.stdscr.getch()
 
+
+
+    def show_gold_per_hp_ranking(self,db):
+        resultats = db.monstres_avec_meilleures_recompenses_par_vie()
+
+        self.stdscr.clear()
+        self.stdscr.addstr(1,2,"🏆 Classement des monstres (or cumulé / PV) :")
+        y = 3
+        for r in resultats:
+            nom,total_or,vie,ratio = r
+            line = f"{nom} | Récompense: {total_or} or | PV: {vie} | Ratio: {ratio} or/PV"
+            try:
+                self.stdscr.addstr(y,2,line[:curses.COLS - 4])
+                y += 1
+            except curses.error:
+                break
+        self.stdscr.addstr(y + 1,2,"Appuyez sur une touche pour revenir...")
+        self.stdscr.refresh()
+        self.stdscr.getch()
+
+    def show_top_object_type_level5(self,db):
+        result = db.object_type_most_frequent_level5()
+        self.stdscr.clear()
+        if result:
+            self.stdscr.addstr(2,2,f"🎖️ Type d'objet le plus offert en quêtes niveau 5 : {result[0]} (x{result[1]})")
+        else:
+            self.stdscr.addstr(2,2,"Aucun résultat trouvé.")
+        self.stdscr.addstr(4,2,"Appuyez sur une touche pour revenir...")
+        self.stdscr.refresh()
+        self.stdscr.getch()
+
     def advanced_queries(self,db):
         while True:
             choice = self.navigate([
                 "Top Quest by Difficulty",
                 "Top Quest by Gold",
                 "Top PNJ by inventory value",
-                "Monsters ranking",  # Ajout propre
+                "Monsters ranking (or/PV)",
+                "Top object type in level 5 quests",
                 "Back"
             ])
 
@@ -269,6 +302,8 @@ class MenuManager:
             elif choice == 3:
                 self.show_gold_per_hp_ranking(db)
             elif choice == 4:
+                self.show_top_object_type_level5(db)
+            elif choice == 5:
                 break
 
 
@@ -283,6 +318,5 @@ MenuManager.show_personal_quests = show_personal_quests
 MenuManager.validate_quest_by_input = validate_quest_by_input
 MenuManager.list_pnjs = list_pnjs
 MenuManager.show_pnj_details = show_pnj_details
-MenuManager.show_gold_per_hp_ranking = show_gold_per_hp_ranking
 MenuManager.manage_generic = manage_generic
 

@@ -8,6 +8,13 @@ import curses
 import textwrap
 import re
 
+import unicodedata
+
+def safe_curses_str(s):
+    if s is None:
+        return ''
+    return unicodedata.normalize('NFKD', str(s)).encode('ascii', 'ignore').decode('ascii')
+
 
 
 
@@ -61,7 +68,65 @@ def manage_inventory(self, db):
             db.remove_item(self.current_user[0], item_id)
             self.popup_message("Item removed successfully!")
 
-        elif choice == 4:  # Back
+
+        elif choice == 4:  # List All Objects
+
+            objets = db.list_objects()
+
+            page_size = curses.LINES - 6  # Nombre d'objets par page (en fonction de la hauteur de l'écran)
+
+            page = 0
+
+            while True:
+
+                self.stdscr.clear()
+
+                self.stdscr.addstr(2,2,f"--- All Objects (Page {page + 1}/{(len(objets) - 1) // page_size + 1}) ---")
+
+                start = page * page_size
+
+                end = start + page_size
+
+                current_page = objets[start:end]
+
+                y = 4
+
+                for obj in current_page:
+                    obj_id,nom,type_,effet,prix = obj
+                    desc = f"[{obj_id}] {nom} ({type_})"
+                    if effet:
+                        desc += f" | {effet}"
+                    desc += f" | Prix: {prix}"
+
+                    if y >= curses.LINES - 2:
+                        break
+
+                    try:
+                        self.stdscr.addnstr(y,2,desc,curses.COLS - 4)
+                        y += 1
+                    except curses.error:
+                        pass
+
+                self.stdscr.addstr(y + 1,2,"[←] Précédent  [→] Suivant  [Q] Quitter")
+
+                self.stdscr.refresh()
+
+                key = self.stdscr.getch()
+
+                if key in [ord("q"),ord("Q")]:
+
+                    break
+
+                elif key == curses.KEY_RIGHT and end < len(objets):
+
+                    page += 1
+
+                elif key == curses.KEY_LEFT and page > 0:
+
+                    page -= 1
+
+
+        elif choice == 5:  # Back
             break
 
 def manage_monsters(self,db):

@@ -23,47 +23,8 @@ def manage_generic(self, db, entity_name, add_func, list_func, update_func, dele
         choice = self.navigate(submenu)
         action = submenu[choice]
 
-        if entity_name == "Object" and action == "List Objects":
-            filter_types = ["All", "arme", "armure", "potion", "artefact"]
-            selected = self.navigate(filter_types)
-            selected_type = filter_types[selected]
 
-            if selected_type == "All":
-                items = list_func(db)
-            else:
-                items = [item for item in list_func(db) if item[2].lower() == selected_type]
-
-            page_size = 15
-            page = 0
-
-            while True:
-                total_pages = (len(items) - 1) // page_size + 1
-                start = page * page_size
-                end = start + page_size
-                current_page = items[start:end]
-
-                self.stdscr.clear()
-                self.stdscr.addstr(1, 2, f"--- {selected_type.capitalize()}s (page {page + 1}/{total_pages}) ---")
-                y = 3
-                for item in current_page:
-                    line = str(item)
-                    try:
-                        self.stdscr.addstr(y, 2, line[:curses.COLS - 4])
-                        y += 1
-                    except curses.error:
-                        break
-
-                self.stdscr.addstr(y + 1, 2, "[←] Précédent  [→] Suivant  [Q] Quitter")
-                self.stdscr.refresh()
-                key = self.stdscr.getch()
-
-                if key in [ord("q"), ord("Q")]:
-                    break
-                elif key == curses.KEY_RIGHT and page < total_pages - 1:
-                    page += 1
-                elif key == curses.KEY_LEFT and page > 0:
-                    page -= 1
-        elif entity_name == "Quest" and action == "Manage Quests":
+        if entity_name == "Quest" and action == "Manage Quests":
             self.manage_quests(db)
 
 

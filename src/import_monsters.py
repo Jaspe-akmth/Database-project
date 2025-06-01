@@ -53,14 +53,19 @@ def import_monsters_from_xml(xml_path):
                     if not id_monstre:
                         continue
 
-                    for drop in monstre.findall("drops/drop"):
-                        objet_nom = drop.find("objet").text.strip()
-                        quantite = int(drop.find("quantite").text)
-                        probabilite = float(drop.find("probabilite").text)
+                    for drop in monstre.find("drops"):
+                        objet_nom = drop.tag.strip().replace("_"," ").replace("__","_")
+                        quantite_elem = drop.find("nombre")
+                        probabilite_elem = drop.find("probabilité")
+                        quantite = int(quantite_elem.text.strip()) if quantite_elem is not None else 1
+                        probabilite = float(probabilite_elem.text.strip()) / 100 if probabilite_elem is not None else 0
 
                         id_objet = objets_dict.get(objet_nom)
+
                         if id_objet:
-                            drops_batch.append((id_monstre, id_objet, quantite, probabilite))
+                            drops_batch.append((id_monstre,id_objet,quantite,probabilite))
+
+
 
                 except Exception:
                     continue
