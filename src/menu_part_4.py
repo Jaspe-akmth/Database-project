@@ -129,7 +129,7 @@ def manage_inventory(self, db):
         elif choice == 5:  # Back
             break
 
-def manage_monsters(self,db):
+def manage_monsters(self, db):
     """Affiche les monstres avec pagination et permet de consulter leurs caractéristiques + butins."""
     monstres = db.list_monstres()
     if not monstres:
@@ -147,7 +147,7 @@ def manage_monsters(self,db):
         current_page_monstres = monstres[start:end]
 
         try:
-            self.stdscr.addstr(1,2,f"--- Monstres (Page {page + 1}/{total_pages}) ---")
+            self.stdscr.addstr(1, 2, f"--- Monstres (Page {page + 1}/{total_pages}) ---")
         except curses.error:
             pass
 
@@ -157,14 +157,14 @@ def manage_monsters(self,db):
             line = f"{m[0]} - {m[1]}"
             menu_options.append(line)
             try:
-                self.stdscr.addstr(y,2,line[:curses.COLS - 4])
+                self.stdscr.addstr(y, 2, line[:curses.COLS - 4])
             except curses.error:
                 pass
             y += 1
 
         if total_pages > 1:
             try:
-                self.stdscr.addstr(y + 1,2,
+                self.stdscr.addstr(y + 1, 2,
                                    "[←] Page précédente   [→] Page suivante   [Entrée] Voir détails   [Q] Quitter")
             except curses.error:
                 pass
@@ -172,51 +172,62 @@ def manage_monsters(self,db):
         self.stdscr.refresh()
         key = self.stdscr.getch()
 
-        if key in [ord('q'),ord('Q')]:
+        if key in [ord('q'), ord('Q')]:
             break
         elif key == curses.KEY_RIGHT and page < total_pages - 1:
             page += 1
         elif key == curses.KEY_LEFT and page > 0:
             page -= 1
-        elif key == curses.KEY_ENTER or key in [10,13]:
+        elif key == curses.KEY_ENTER or key in [10, 13]:
             try:
-                self.stdscr.addstr(y + 3,2,"Entrez l'ID du monstre à consulter : ")
+                self.stdscr.addstr(y + 3, 2, "Entrez l'ID du monstre à consulter : ")
                 self.stdscr.refresh()
                 curses.echo()
-                monstre_id = int(self.stdscr.getstr(y + 3,40,5).decode())
+                monstre_id = int(self.stdscr.getstr(y + 3, 40, 5).decode())
                 curses.noecho()
 
-                monstre = next((m for m in monstres if m[0] == monstre_id),None)
+                monstre = next((m for m in monstres if m[0] == monstre_id), None)
                 if monstre:
                     self.stdscr.clear()
                     try:
-                        self.stdscr.addstr(2,2,f"Nom     : {monstre[1]}")
-                        self.stdscr.addstr(3,2,f"Attaque : {monstre[2]}")
-                        self.stdscr.addstr(4,2,f"Défense : {monstre[3]}")
-                        self.stdscr.addstr(5,2,f"Vie     : {monstre[4]}")
+                        self.stdscr.addstr(2, 2, f"Nom     : {monstre[1]}")
+                        self.stdscr.addstr(3, 2, f"Attaque : {monstre[2]}")
+                        self.stdscr.addstr(4, 2, f"Défense : {monstre[3]}")
+                        self.stdscr.addstr(5, 2, f"Vie     : {monstre[4]}")
                     except curses.error:
                         pass
 
-                    # Affichage des butins
-                    butins = db.get_butins(monstre[0])
                     y = 7
+                    # Affichage du butin OR
+                    with db._connection.cursor() as cur:
+                        cur.execute("SELECT butin_or, probabilite_or FROM Monstre WHERE id_monstre = %s",(monstre[0],))
+                        result = cur.fetchone()
+                        if result and result[0]:
+                            quantite_or = result[0]
+                            proba_or = result[1] or 0
+                            self.stdscr.addstr(y,2,f"💰 Butin Or : {quantite_or} pièces ({round(proba_or * 100)}%)")
+                            y += 2
+
+                    # Affichage des butins objets
+                    butins = db.get_butins(monstre[0])
                     if butins:
                         try:
-                            self.stdscr.addstr(y,2,"🎁 Butins possibles :")
+                            self.stdscr.addstr(y, 2, "🎁 Butins possibles :")
                         except curses.error:
                             pass
                         y += 1
                         for b in butins:
                             try:
-                                self.stdscr.addstr(y,4,f"- {b[0]} x{b[1]} ({round(b[2] * 100)}%)")
+                                self.stdscr.addstr(y, 4, f"- {b[0]} x{b[1]} ({round(b[2] * 100)}%)")
                             except curses.error:
                                 pass
                             y += 1
                     else:
-                        try:
-                            self.stdscr.addstr(y,2,"Ce monstre n'a aucun butin.")
-                        except curses.error:
-                            pass
+                        if result and result[0]:
+                            self.stdscr.addstr(y, 2, "(Pas d'autres butins)")
+                        else:
+                            self.stdscr.addstr(y, 2, "Ce monstre n'a aucun butin.")
+                        y += 1
 
                     self.stdscr.refresh()
                     self.stdscr.getch()
@@ -225,3 +236,4 @@ def manage_monsters(self,db):
             except:
                 curses.noecho()
                 self.popup_message("Entrée invalide.")
+
