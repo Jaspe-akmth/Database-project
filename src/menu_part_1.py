@@ -7,7 +7,7 @@ from menu_part_2 import manage_generic
 
 from menu_part_3 import manage_players, manage_characters
 from menu_part_4 import manage_inventory, manage_monsters
-from menu_part_5 import list_all_players, list_all_characters, manage_quests, show_personal_quests, validate_quest_by_input, list_pnjs, show_pnj_details, show_gold_per_hp_ranking
+from menu_part_5 import list_all_players, list_all_characters, list_top_players, manage_quests, show_personal_quests, validate_quest_by_input, list_pnjs, show_pnj_details, show_gold_per_hp_ranking
 
 
 from account import *
@@ -47,7 +47,7 @@ class MenuManager:
 
 
     SUB_MENUS = {
-        "Manage Players":["Details Player","Update Player","Delete Player", "List All Players","Back"],
+        "Manage Players":["Details Player","Update Player","Delete Player", "List All Players", "List Top 10 Players", "Show player with most chars of the same class", "Back"],
         "Manage Characters":["Add Character","List Characters","Update Character","Delete Character","Back"],
         "Manage Objects": ["List Objects", "Most commonly offered object as a quest reward (level 5)", "Back"],
         "Manage Quests":["List Quests", "See Personal Quests", "Valider une quête (ID/Nom)", "Back"],
@@ -277,6 +277,7 @@ MenuManager.manage_characters = manage_characters
 MenuManager.manage_inventory = manage_inventory
 MenuManager.manage_monsters = manage_monsters
 MenuManager.list_all_players = list_all_players
+MenuManager.list_top_players = list_top_players
 MenuManager.list_all_characters = list_all_characters
 MenuManager.manage_quests = manage_quests
 MenuManager.show_personal_quests = show_personal_quests

@@ -31,7 +31,7 @@ class Database:
             # Create the new Joueur table
             cur.execute("""
                        CREATE TABLE IF NOT EXISTS Joueur (
-                            id INTEGER PRIMARY KEY,
+                            id SERIAL PRIMARY KEY,
                             username text NOT NULL UNIQUE,
                             password text NOT NULL,
                             level integer DEFAULT 1,
@@ -39,7 +39,6 @@ class Database:
                             money integer DEFAULT 100,
                             inventory_slots integer DEFAULT 20
                             )
-
                        """)
 
             # Drop old tables if they exist
@@ -47,7 +46,7 @@ class Database:
             # Create the new Character table
             cur.execute("""
                         CREATE TABLE IF NOT EXISTS Personnage (
-                            id serial PRIMARY KEY,
+                            id SERIAL PRIMARY KEY,
                             nom text NOT NULL,
                             classe text NOT NULL,
                             vie integer DEFAULT 100,
@@ -382,7 +381,6 @@ class Database:
                     cur.execute("""
                         INSERT INTO Objet (nom, type, puissance, defense, soin, effet, prix)
                         VALUES (%s, %s, %s, %s, %s, %s, %s)
-                        ON CONFLICT (nom) DO NOTHING
                     """,(nom,type_,puissance,defense,soin,effet,prix))
 
             self._connection.commit()
@@ -554,15 +552,10 @@ class Database:
             """)
             return cur.fetchone()
 
-
-
-
-
-    
     def top_players(self, n):
         with self._connection.cursor() as cur:
             cur.execute("""
-            SELECT id, username, money FROM Joueur ORDER BY money DESC LIMIT %s
+            SELECT id, username, level, xp, money, inventory_slots FROM Joueur ORDER BY money DESC LIMIT %s
             """, (n,))
             return cur.fetchall()
     
