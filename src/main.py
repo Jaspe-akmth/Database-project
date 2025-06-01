@@ -1,11 +1,9 @@
 import curses
 import os
 
-from account import *
-from character import *
+
 from pnj import *
 from quests import *
-from object import *
 from database import *
 
 from import_monsters import import_monsters_from_xml

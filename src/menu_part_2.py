@@ -157,36 +157,6 @@ def manage_generic(self, db, entity_name, add_func, list_func, update_func, dele
             self.stdscr.refresh()
             self.stdscr.getch()
 
-        elif action == "Add Quest":
-            self.stdscr.clear()
-            curses.echo()
-
-            self.stdscr.addstr(2,2,"Quest Name: ")
-            name = self.stdscr.getstr(2,20,60).decode()
-
-            self.stdscr.addstr(3,2,"Description: ")
-            desc = self.stdscr.getstr(3,20,100).decode()
-
-            niveau = self.validate_integer_input("Level: ",4,2)
-            recomp_or = self.validate_integer_input("Gold Reward: ",5,2)
-            recomp_xp = self.validate_integer_input("XP Reward: ",6,2)
-
-            self.stdscr.addstr(7,2,"Reward Object IDs (comma-separated, or leave blank): ")
-            ids_str = self.stdscr.getstr(7,52,100).decode().strip()
-            try:
-                objets_ids = [int(id.strip()) for id in ids_str.split(',') if id.strip().isdigit()]
-            except ValueError:
-                objets_ids = []
-
-            curses.noecho()
-
-            # Ajout dans la base
-            new_id = db.add_quest(name,desc,niveau,recomp_or,recomp_xp,objets_ids)
-
-            if new_id:
-                self.popup_message(f"Quest '{name}' created successfully with ID {new_id}.")
-            else:
-                self.popup_message("Failed to create the quest.")
 
 
 

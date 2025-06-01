@@ -169,59 +169,16 @@ class Database:
                 )
             """)
 
-
-
-
-
-
             self._connection.commit()
 
-        # CRUD Operations for Personnage
 
-    def add_personnage(self, nom, classe, vie, mana, force, intelligence, agilite, utilisateur):
-        with self._connection.cursor() as cur:
-            cur.execute("""
-                INSERT INTO Personnage (nom, classe, vie, mana, force, intelligence, agilite, utilisateur)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-            """, (nom, classe, vie, mana, force, intelligence, agilite, utilisateur))
 
-            # Create Inventory table
-            cur.execute("""
-                CREATE TABLE IF NOT EXISTS Inventaire (
-                    id_joueur INTEGER,
-                    id_objet INTEGER,
-                    quantite INTEGER DEFAULT 1,
-                    equipe BOOLEAN DEFAULT FALSE,
-                    PRIMARY KEY (id_joueur, id_objet),
-                    FOREIGN KEY (id_joueur) REFERENCES Joueur(id),
-                    FOREIGN KEY (id_objet) REFERENCES Objet(id_objet)
-                )
-            """)
-
-            self._connection.commit()
-
-    def list_personnages(self, id_joueur):
-        with self._connection.cursor() as cur:
-            cur.execute("""
-               SELECT id_personnage, nom, classe FROM Personnage
-               WHERE id_joueur = %s
-               """, (id_joueur,))
-            return cur.fetchall()
 
     def get_all_characters_from_database(self):
         with self._connection.cursor() as cur:
             cur.execute("SELECT nom, classe, vie, mana, force, intelligence, agilite, utilisateur FROM Personnage")
             return cur.fetchall()
 
-    def list_players(self):
-        """
-        Get a list of all player IDs
-        """
-        with self._connection.cursor() as cur:
-            cur.execute("""
-            SELECT id_joueur FROM Joueur
-            """)
-            return [record[0] for record in cur]
 
     def get_all_players_from_database(self):
         with self._connection.cursor() as cur:
@@ -232,77 +189,9 @@ class Database:
             """)
             return cur.fetchall()
 
-    def get_player_details(self,username):
-        with self._connection.cursor() as cur:
-            cur.execute("""
-                SELECT id, username, level, xp, money
-                FROM Joueur
-                WHERE username = %s
-            """,(username,))
-            return cur.fetchone()
-
-    def update_player_money(self, id: int, change: int) -> bool:
-        """
-        Update a player's money. Returns False if the player doesn't exist.
-        """
-        with self._connection.cursor() as cur:
-            cur.execute("""
-            SELECT argent FROM Joueur
-            WHERE id_joueur = %s
-            """, (id,))
-            money = cur.fetchone()
-            if money == None:
-                return False
-            else:
-                new_money = money[0] + change
-                # constraint: money must be non-negative
-                new_money = max(new_money, 0)
-                cur.execute("""
-                UPDATE Joueur
-                SET argent = %s
-                WHERE id_joueur = %s
-                """, (new_money, id))
-
-            # Create Inventory table
-            cur.execute("""
-                CREATE TABLE IF NOT EXISTS Inventaire (
-                    id_joueur INTEGER,
-                    id_objet INTEGER,
-                    quantite INTEGER DEFAULT 1,
-                    equipe BOOLEAN DEFAULT FALSE,
-                    PRIMARY KEY (id_joueur, id_objet),
-                    FOREIGN KEY (id_joueur) REFERENCES Joueur(id),
-                    FOREIGN KEY (id_objet) REFERENCES Objet(id_objet)
-                )
-            """)
-
-            self._connection.commit()
-            return True
 
 
-    def add_player(self, name: str, level=0, xp=0, money=0):
-        """
-        Create a new player in the database
-        """
-        with self._connection.cursor() as cur:
-            cur.execute("""
-                INSERT INTO Joueur (nom_joueur, niveau, xp, argent) values (%s, %s, %s, %s)
-                """, (name, level, xp, money))
 
-            # Create Inventory table
-            cur.execute("""
-                    CREATE TABLE IF NOT EXISTS Inventaire (
-                        id_joueur INTEGER,
-                        id_objet INTEGER,
-                        quantite INTEGER DEFAULT 1,
-                        equipe BOOLEAN DEFAULT FALSE,
-                        PRIMARY KEY (id_joueur, id_objet),
-                        FOREIGN KEY (id_joueur) REFERENCES Joueur(id),
-                        FOREIGN KEY (id_objet) REFERENCES Objet(id_objet)
-                    )
-                """)
-
-            self._connection.commit()
 
 
     def add_item_to_inventory(self, player_id, item_id, quantity=1):
@@ -382,26 +271,14 @@ class Database:
 
             self._connection.commit()
 
-    def add_monstre(self, nom, attaque, defense, vie):
-        with self._connection.cursor() as cur:
-            cur.execute("""
-                INSERT INTO Monstre (nom, attaque, defense, vie)
-                VALUES (%s, %s, %s, %s)
-            """, (nom, attaque, defense, vie))
-            self._connection.commit()
+
 
     def list_monstres(self):
         with self._connection.cursor() as cur:
             cur.execute("SELECT id_monstre, nom, attaque, defense, vie FROM Monstre")
             return cur.fetchall()
 
-    def add_butin(self, id_monstre, id_objet, quantite, probabilite):
-        with self._connection.cursor() as cur:
-            cur.execute("""
-                INSERT INTO Butin (id_monstre, id_objet, quantite, probabilite)
-                VALUES (%s, %s, %s, %s)
-            """, (id_monstre, id_objet, quantite, probabilite))
-            self._connection.commit()
+
 
     def get_butins(self,id_monstre):
         with self._connection.cursor() as cur:
@@ -485,36 +362,9 @@ class Database:
             self._connection.commit()
             return True
 
-    def add_quest(self,nom,description,recomp_or,recomp_xp,niveau,objets_ids=None):
-        try:
-            with self._connection.cursor() as cur:
-                cur.execute("""
-                    INSERT INTO Quete (nom, description, recompense_or, recompense_xp, niveau_difficulte)
-                    VALUES (%s, %s, %s, %s, %s)
-                    RETURNING id_quete
-                """,(nom,description,recomp_or,recomp_xp,niveau))
 
-                quest_id = cur.fetchone()[0]
 
-                if objets_ids:
-                    for obj_id in objets_ids:
-                        cur.execute("""
-                            INSERT INTO Quete_Objet (id_quete, id_objet)
-                            VALUES (%s, %s)
-                        """,(quest_id,obj_id))
 
-                self._connection.commit()
-                return quest_id
-        except Exception as e:
-            print(f"Erreur lors de l'ajout de la quête : {e}")
-            self._connection.rollback()
-            return None
-
-    def delete_quest(db,quest_id):
-        with db._connection.cursor() as cur:
-            cur.execute("DELETE FROM Quete WHERE id_quete = %s",(quest_id,))
-            db._connection.commit()
-            return cur.rowcount > 0  # True si une ligne a été supprimée
 
     def quest_highest_difficulty(self):
         with self._connection.cursor() as cur:
@@ -584,14 +434,6 @@ class Database:
                 FROM Objet
             """)
             return cur.fetchall()
-
-
-
-
-
-
-
-
 
 
 
