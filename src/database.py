@@ -364,7 +364,7 @@ class Database:
                 WHERE b.id_monstre = %s
             """, (id_monstre,))
             return cur.fetchall()
-    
+ 
     def add_quest(self, name, desc, level):
         with self._connection.cursor() as cur:
             cur.execute("""
