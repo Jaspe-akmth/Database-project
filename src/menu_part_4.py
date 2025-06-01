@@ -1,0 +1,162 @@
+from account import *
+from character import *
+from pnj import *
+from quests import *
+from database import *
+
+import curses
+import textwrap
+import re
+
+
+
+
+def manage_inventory(self, db):
+    while True:
+        choice = self.navigate(self.INVENTORY_MENU)
+
+        if choice == 0:  # View Inventory
+            self.stdscr.clear()
+            inventory = db.get_inventory(self.current_user[0])
+            y = 2
+            if not inventory:
+                self.stdscr.addstr(y, 2, "Inventory is empty.")
+            else:
+                self.stdscr.addstr(y, 2, "=== Inventory ===")
+                y += 2
+                for item in inventory:
+                    nom, type_, puissance, defense, effet, prix, quantite, equipe = item
+                    desc = f"{nom} ({type_}) x{quantite}"
+                    if type_ == "arme":
+                        desc += f" | Puissance: {puissance}"
+                    elif type_ == "armure":
+                        desc += f" | Defense: {defense}"
+                    elif type_ == "potion":
+                        desc += f" | Soin: {effet}"
+                    elif type_ == "artefact":
+                        desc += f" | Effet: {effet}"
+                    if equipe:
+                        desc += " [ÉQUIPÉ]"
+                    self.stdscr.addstr(y, 2, desc)
+                    y += 1
+            self.stdscr.refresh()
+            self.stdscr.getch()
+
+        elif choice == 1:  # Add Item
+            self.stdscr.clear()
+            item_id = self.validate_integer_input("Item ID: ", 2, 2)
+            qty = self.validate_integer_input("Quantity: ", 3, 2)
+            db.add_item_to_inventory(self.current_user[0], item_id, qty)
+            self.popup_message("Item(s) added successfully!")
+
+        elif choice == 2:  # Equip Item
+            self.stdscr.clear()
+            item_id = self.validate_integer_input("Item ID to equip: ", 2, 2)
+            db.equip_item(self.current_user[0], item_id)
+            self.popup_message("Item equipped successfully!")
+
+        elif choice == 3:  # Remove Item
+            self.stdscr.clear()
+            item_id = self.validate_integer_input("Item ID to remove: ", 2, 2)
+            db.remove_item(self.current_user[0], item_id)
+            self.popup_message("Item removed successfully!")
+
+        elif choice == 4:  # Back
+            break
+
+def manage_monsters(self,db):
+    """Affiche les monstres avec pagination et permet de consulter leurs caractéristiques + butins."""
+    monstres = db.list_monstres()
+    if not monstres:
+        self.popup_message("Aucun monstre trouvé.")
+        return
+
+    page_size = 15
+    page = 0
+
+    while True:
+        self.stdscr.clear()
+        total_pages = (len(monstres) - 1) // page_size + 1
+        start = page * page_size
+        end = start + page_size
+        current_page_monstres = monstres[start:end]
+
+        try:
+            self.stdscr.addstr(1,2,f"--- Monstres (Page {page + 1}/{total_pages}) ---")
+        except curses.error:
+            pass
+
+        y = 3
+        menu_options = []
+        for m in current_page_monstres:
+            line = f"{m[0]} - {m[1]}"
+            menu_options.append(line)
+            try:
+                self.stdscr.addstr(y,2,line[:curses.COLS - 4])
+            except curses.error:
+                pass
+            y += 1
+
+        if total_pages > 1:
+            try:
+                self.stdscr.addstr(y + 1,2,
+                                   "[←] Page précédente   [→] Page suivante   [Entrée] Voir détails   [Q] Quitter")
+            except curses.error:
+                pass
+
+        self.stdscr.refresh()
+        key = self.stdscr.getch()
+
+        if key in [ord('q'),ord('Q')]:
+            break
+        elif key == curses.KEY_RIGHT and page < total_pages - 1:
+            page += 1
+        elif key == curses.KEY_LEFT and page > 0:
+            page -= 1
+        elif key == curses.KEY_ENTER or key in [10,13]:
+            try:
+                self.stdscr.addstr(y + 3,2,"Entrez l'ID du monstre à consulter : ")
+                self.stdscr.refresh()
+                curses.echo()
+                monstre_id = int(self.stdscr.getstr(y + 3,40,5).decode())
+                curses.noecho()
+
+                monstre = next((m for m in monstres if m[0] == monstre_id),None)
+                if monstre:
+                    self.stdscr.clear()
+                    try:
+                        self.stdscr.addstr(2,2,f"Nom     : {monstre[1]}")
+                        self.stdscr.addstr(3,2,f"Attaque : {monstre[2]}")
+                        self.stdscr.addstr(4,2,f"Défense : {monstre[3]}")
+                        self.stdscr.addstr(5,2,f"Vie     : {monstre[4]}")
+                    except curses.error:
+                        pass
+
+                    # Affichage des butins
+                    butins = db.get_butins(monstre[0])
+                    y = 7
+                    if butins:
+                        try:
+                            self.stdscr.addstr(y,2,"🎁 Butins possibles :")
+                        except curses.error:
+                            pass
+                        y += 1
+                        for b in butins:
+                            try:
+                                self.stdscr.addstr(y,4,f"- {b[0]} x{b[1]} ({round(b[2] * 100)}%)")
+                            except curses.error:
+                                pass
+                            y += 1
+                    else:
+                        try:
+                            self.stdscr.addstr(y,2,"Ce monstre n'a aucun butin.")
+                        except curses.error:
+                            pass
+
+                    self.stdscr.refresh()
+                    self.stdscr.getch()
+                else:
+                    self.popup_message("ID invalide.")
+            except:
+                curses.noecho()
+                self.popup_message("Entrée invalide.")

@@ -8,7 +8,7 @@ def add_pnj(db: Database, name, dialogue):
         """, (name, dialogue))
         db._connection.commit()
 
-def list_pnjs(db: Database):
+def fetch_pnjs(db: Database):
     with db._connection.cursor() as cur:
         cur.execute("SELECT id_pnj, nom, dialogue FROM PNJ")
         return cur.fetchall()
